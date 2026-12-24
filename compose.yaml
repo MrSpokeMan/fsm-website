@@ -2,9 +2,14 @@ services:
   web:
     build: .
     image: fsm-site:local
-    # Loopback only. Tailscale Funnel reaches this port on the host.
+    # Not loopback only: TSDProxy in its own container reaches this port through the Docker gateway.
     ports:
-      - "127.0.0.1:8080:8080"
+      - "8070:8080"
+    # TSDProxy v2. The port in the label is the container port. Funnel makes the site public.
+    labels:
+      tsdproxy.enable: "true"
+      tsdproxy.name: "fsm"
+      tsdproxy.port.1: "443/https:8080/http, tailscale_funnel"
     user: "101:101"
     restart: unless-stopped
     read_only: true

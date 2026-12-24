@@ -107,7 +107,7 @@ If `contactHref` is set, scene 9 also shows the button "Start a conversation".
 
 ## Deploy target
 
-Docker on a Linux server, published later with Tailscale Funnel. Static files behind a small web server on `127.0.0.1`, with CSP and security headers. No `unsafe-inline` for scripts. Do not deploy.
+Docker on a Linux server, published with TSDProxy and Tailscale Funnel. Static files behind a small web server (host port 8070), with CSP and security headers. No `unsafe-inline` for scripts. Do not deploy.
 
 ## Done means
 

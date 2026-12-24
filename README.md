@@ -24,7 +24,7 @@ pnpm test:e2e   # Playwright against the production image on port 4329 (needs Do
 
 ## Run with Docker
 
-The image builds the site in a Node stage and serves `dist/` with unprivileged nginx on port 8080.
+The image builds the site in a Node stage and serves `dist/` with unprivileged nginx. The container port is 8080, the host port is 8070.
 
 ```sh
 docker compose up -d --build   # build and start
@@ -33,79 +33,34 @@ docker compose logs -f web     # logs
 docker compose down            # stop and remove the container
 ```
 
-The port is bound to `127.0.0.1:8080` only. Nothing outside the host can reach it directly.
+The host port is open on all interfaces, so that TSDProxy can reach it. The local network can open the site on `http://<server>:8070`.
 
 Check the response headers:
 
 ```sh
-curl -sI http://127.0.0.1:8080/ | grep -iE 'content-security|cache-control|x-content|referrer|permissions'
+curl -sI http://127.0.0.1:8070/ | grep -iE 'content-security|cache-control|x-content|referrer|permissions'
 ```
 
-## Copy to the server
+## Deploy on the server
 
-Without git, use `rsync` over SSH. Run it in the project folder. Replace `<user>`, `<server>` and `<path>`.
+First time:
 
 ```sh
-rsync -az --delete \
-  --exclude node_modules --exclude dist --exclude .astro \
-  --exclude test-results --exclude playwright-report \
-  ./ <user>@<server>:<path>/company-site/
+git clone git@github.com:MrSpokeMan/fsm-website.git company-site
+cd company-site && docker compose up -d --build
 ```
 
-`--delete` removes files in the target folder that are not in the source. Use a folder that holds only this project.
+Update: `git pull && docker compose up -d --build`
 
-Then, on the server:
+If host port 8070 is in use, change only the left number in `ports` in `compose.yaml`.
 
-```sh
-cd <path>/company-site && docker compose up -d --build
-```
+## Publish with TSDProxy
 
-## If port 8080 is in use
+The labels in `compose.yaml` publish the site as `https://fsm.<tailnet>.ts.net`. TSDProxy must run on the same host.
 
-Check on the server:
-
-```sh
-ss -ltnp | grep ':8080'
-```
-
-No output means that the port is free. Otherwise, in the local project folder, change only the left port in `ports` in `compose.yaml`, for example `"127.0.0.1:8090:8080"`. Then use the same number (`8090`) in the `curl` check and in the `tailscale funnel` command. Then run the `rsync` command and `docker compose up -d --build` again. An edit that you make only on the server is lost at the next `rsync`.
-
-## Publish with Tailscale Funnel
-
-Run these on the server. Do not run `serve` or `funnel` commands without checking the current state first.
-
-1. Check the current serve config. Port 443 may already be used by another serve config:
-
-   ```sh
-   tailscale serve status
-   ```
-
-   If port 443 is in use, stop and talk to the owner of that config before you continue.
-
-2. Start Funnel for the local port:
-
-   ```sh
-   tailscale funnel --bg 8080
-   ```
-
-3. Check the status and the public URL:
-
-   ```sh
-   tailscale funnel status
-   ```
-
-4. Turn Funnel off:
-
-   ```sh
-   tailscale funnel --https=443 off
-   ```
-
-Notes:
-
-- Funnel makes the site public. Anyone with the URL can open it.
-- Funnel must be allowed in the tailnet policy file (the `funnel` node attribute). Without it, Funnel does not work.
-- Public Funnel ports are 443, 8443 and 10000. Port 443 is used here. The `--bg` flag keeps the config after the command ends.
-- Check the syntax with `tailscale funnel --help` on the server if the CLI changed.
+- **`docker compose up` makes the site public**, because of the `tailscale_funnel` option. Remove `, tailscale_funnel` from the label to keep the site inside the tailnet.
+- The labels use the TSDProxy v2 syntax. The port in the label is the container port (8080), not the host port.
+- The tailnet policy must allow the `funnel` node attribute for the tag that TSDProxy uses.
 - HSTS is not set in this image. Set it at the final domain, where HTTPS ends.
 
 ## Security exceptions

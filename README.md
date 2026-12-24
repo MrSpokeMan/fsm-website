@@ -33,7 +33,7 @@ docker compose logs -f web     # logs
 docker compose down            # stop and remove the container
 ```
 
-The host port is open on all interfaces, so that TSDProxy can reach it. The local network can open the site on `http://<server>:8070`.
+The host port is bound to `127.0.0.1` only. The container joins the external Docker network `tsd-network`. If it does not exist (for example on a development machine), create it first: `docker network create tsd-network`.
 
 Check the response headers:
 
@@ -56,7 +56,7 @@ If host port 8070 is in use, change only the left number in `ports` in `compose.
 
 ## Publish with TSDProxy
 
-The labels in `compose.yaml` publish the site as `https://fsm.<tailnet>.ts.net`. TSDProxy must run on the same host.
+The labels in `compose.yaml` publish the site as `https://fsm.<tailnet>.ts.net`. TSDProxy must run on the same host, in the Docker network `tsd-network`.
 
 - **`docker compose up` makes the site public**, because of the `tailscale_funnel` option. Remove `, tailscale_funnel` from the label to keep the site inside the tailnet.
 - The labels use the TSDProxy v2 syntax. The port in the label is the container port (8080), not the host port.

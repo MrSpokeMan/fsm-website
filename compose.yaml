@@ -2,9 +2,11 @@ services:
   web:
     build: .
     image: fsm-site:local
-    # Not loopback only: TSDProxy in its own container reaches this port through the Docker gateway.
+    # Loopback only, for checks on the host. TSDProxy reaches the container through the proxy network.
     ports:
-      - "8070:8080"
+      - "127.0.0.1:8070:8080"
+    networks:
+      - proxy
     # TSDProxy v2. The port in the label is the container port. Funnel makes the site public.
     labels:
       tsdproxy.enable: "true"
@@ -27,3 +29,8 @@ services:
       timeout: 3s
       retries: 3
       start_period: 5s
+
+networks:
+  proxy:
+    name: tsd-network
+    external: true

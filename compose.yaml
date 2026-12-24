@@ -7,11 +7,12 @@ services:
       - "127.0.0.1:8070:8080"
     networks:
       - proxy
-    # TSDProxy v2. The port in the label is the container port. Funnel makes the site public.
+    # TSDProxy v1.4.7 label syntax (matches the running tsdproxy image).
     labels:
       tsdproxy.enable: "true"
       tsdproxy.name: "fsm"
-      tsdproxy.port.1: "443/https:8080/http, tailscale_funnel"
+      tsdproxy.container_port: "8080"
+      tsdproxy.funnel: "true"
     user: "101:101"
     restart: unless-stopped
     read_only: true

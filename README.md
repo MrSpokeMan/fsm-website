@@ -58,8 +58,8 @@ If host port 8070 is in use, change only the left number in `ports` in `compose.
 
 The labels in `compose.yaml` publish the site as `https://fsm.<tailnet>.ts.net`. TSDProxy must run on the same host, in the Docker network `tsd-network`.
 
-- **`docker compose up` makes the site public**, because of the `tailscale_funnel` option. Remove `, tailscale_funnel` from the label to keep the site inside the tailnet.
-- The labels use the TSDProxy v2 syntax. The port in the label is the container port (8080), not the host port.
+- **`docker compose up` makes the site public**, because of `tsdproxy.funnel: "true"`. Set it to `"false"` (or remove it) to keep the site inside the tailnet.
+- The labels use the TSDProxy **v1** syntax (`tsdproxy.container_port`, `tsdproxy.funnel`), which is what the `almeidapaulopt/tsdproxy:latest` image on this host runs (1.4.7). The port in the label is the container port (8080), not the host port.
 - The tailnet policy must allow the `funnel` node attribute for the tag that TSDProxy uses.
 - HSTS is not set in this image. Set it at the final domain, where HTTPS ends.
 

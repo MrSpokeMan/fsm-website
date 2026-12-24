@@ -1,0 +1,38 @@
+---
+import markRaw from '../assets/mark.svg?raw';
+import { contactHref } from '../config';
+import type { Scene } from '../content/types';
+
+interface Props { scene: Scene; first: boolean }
+const { scene: s, first } = Astro.props;
+const Heading = first ? 'h1' : 'h2';
+const mark = markRaw.replace(/ id="[^"]*"/g, '').replace('<svg', '<svg aria-hidden="true" focusable="false"');
+const contact = contactHref ? s.contact : undefined;
+---
+
+<section class="scene" id={s.id} data-scene data-formation={s.formation} data-layout={s.layout} data-tone={s.tone} aria-labelledby={`${s.id}-heading`}>
+  <div class="scene__body">
+    {s.formation === 'mark' && <div class="scene__mark" set:html={mark} />}
+    <div class="scene__head">
+      {s.label && <p class="scene__label"><span>{s.label}</span> <span class="scene__counter">{s.counter}</span></p>}
+      <Heading id={`${s.id}-heading`} class={s.hiddenHeading ? 'visually-hidden' : 'scene__title'}>{s.heading}</Heading>
+      {s.role && <p class="scene__role">{s.role}</p>}
+    </div>
+    <div class="scene__detail">
+      {s.text && <p class="scene__text">{s.text}</p>}
+      {s.list && (
+        <dl class="scene__list">
+          {s.list.map((item) => <div><dt>{item.term}:</dt> <dd>{item.detail}</dd></div>)}
+        </dl>
+      )}
+      {s.tags && <ul class="scene__tags">{s.tags.map((tag) => <li>{tag}</li>)}</ul>}
+      {s.link && <a class="scene__link" href={s.link.href}>{s.link.label} <span aria-hidden="true">&rarr;</span></a>}
+      {contact && (
+        <div class="scene__contact">
+          {contact.prompt && <p>{contact.prompt}</p>}
+          <a class="button" href={contactHref}>{contact.button}</a>
+        </div>
+      )}
+    </div>
+  </div>
+</section>

@@ -1,0 +1,87 @@
+/* Enhanced mode. JS adds `enhanced` to <html>, then `data-active` to one scene and `inert` to the rest.
+   JS adds `particles-ready` to <html> once the canvas draws. */
+html.enhanced { scrollbar-width: none; }
+html.enhanced::-webkit-scrollbar { display: none; }
+html.enhanced { transition: background-color 0.5s; }
+html.enhanced .site-header, html.enhanced .scene-nav { transition: color 0.5s; }
+[data-particles] { --particle-ink: var(--ink); }
+/* a scene heading that a nav link focused is not a control */
+.scene [tabindex='-1']:focus { outline: none; }
+
+/* Do not paint the stacked layout before the script turns it into scenes. Ends by itself if the script fails. */
+@media (scripting: enabled) and (prefers-reduced-motion: no-preference) and (min-width: 20em) and (min-height: 30em) {
+  html:not(.enhanced):not(.stacked) main { animation: hold 2s step-end; }
+}
+@keyframes hold { from { visibility: hidden; } }
+
+html.enhanced .site-header { position: fixed; inset: 0 0 auto; z-index: 10; color: var(--ink); }
+
+/* One viewport of scroll per scene: progress = -track.top / stage.height. */
+html.enhanced [data-count='7'] { --count: 7; }
+html.enhanced [data-count='10'] { --count: 10; }
+/* the last term lets the last scene be reached when a mobile address bar is collapsed */
+html.enhanced [data-track] { height: calc((var(--count) - 1) * 100svh + 100lvh); }
+html.enhanced [data-stage] { position: sticky; top: 0; height: 100svh; overflow: clip; }
+
+html.enhanced [data-particles] { display: block; position: absolute; inset: 0; width: 100%; height: 100%; }
+
+/* narrow: formation above, text anchored low */
+html.enhanced [data-scene] {
+  position: absolute; inset: 0;
+  display: flex; flex-direction: column; justify-content: flex-end;
+  min-height: 0; border: 0; background: transparent;
+  padding: var(--header) var(--gutter) 3.5rem;
+  opacity: 0; visibility: hidden; transform: translateY(1.5rem);
+  transition: opacity 0.35s, visibility 0.35s, transform 0.6s var(--ease-out);
+}
+html.enhanced [data-scene][data-active] {
+  opacity: 1; visibility: visible; transform: none;
+  /* visibility has no delay: the heading must take focus at once */
+  transition: opacity 0.35s 0.1s, visibility 0s, transform 0.6s var(--ease-out) 0.1s;
+}
+
+html.enhanced .scene__body { row-gap: 0.875rem; }
+html.enhanced .scene__title { font-size: clamp(2rem, min(1rem + 4.6vw, 7.5svh), 5rem); }
+/* the hero text lies on the scattered points: a paper halo keeps it clean */
+html.enhanced [data-layout='hero'] .scene__body { text-shadow: 0 0 4px var(--paper), 0 0 8px var(--paper), 0 0 16px var(--paper); }
+html.enhanced [data-layout='center'] { padding-bottom: max(3.5rem, 13svh); }
+html.enhanced [data-layout='hero'] .scene__title { font-size: clamp(2.75rem, min(0.5rem + 10vw, 13svh), 9rem); }
+html.enhanced .scene__label { margin-bottom: 0.75rem; }
+html.enhanced .scene__role { margin-top: 0.5rem; }
+html.enhanced .scene__detail { gap: 0.875rem; }
+html.enhanced .scene__list > div { padding-block: 0.4rem; line-height: 1.4; }
+/* The particles are the mark. The static one stays when WebGL is absent. */
+html.enhanced .scene__mark { max-width: min(100%, 60svh); }
+html.enhanced [data-layout='center'] .scene__title { max-width: none; }
+html.enhanced.particles-ready .scene__mark { display: none; }
+
+html.enhanced .scene-nav { display: block; position: fixed; z-index: 10; left: 0; right: 0; bottom: 0; color: var(--ink); }
+.scene-nav ol { display: flex; justify-content: center; }
+.scene-nav a { display: flex; align-items: center; justify-content: center; width: 1.75rem; height: 2.75rem; }
+.scene-nav a::after { content: ''; width: 2px; height: 0.75rem; background: currentColor; opacity: 0.45; transition: transform 0.3s var(--ease-out), opacity 0.3s; }
+.scene-nav a:hover::after { opacity: 1; transform: scaleY(1.5); }
+.scene-nav a[aria-current]::after { background: var(--accent); opacity: 1; width: 4px; transform: scaleY(2); }
+
+@media (min-width: 900px) {
+  /* wide: text on one side, formation on the other */
+  html.enhanced [data-scene] { justify-content: center; padding-block: var(--header) 2rem; padding-inline: max(var(--gutter), 3.5rem); }
+  html.enhanced [data-scene] .scene__body > * { grid-column: 1 / -1; }
+  html.enhanced [data-layout='left'] .scene__body { width: 46%; }
+  html.enhanced [data-layout='right'] .scene__body { width: 44%; margin-left: auto; }
+  html.enhanced [data-layout='left'] .scene__title,
+  html.enhanced [data-layout='right'] .scene__title { font-size: clamp(2rem, min(4.8vw, 11svh), 6rem); }
+  html.enhanced [data-layout='hero'] { justify-content: flex-end; padding-bottom: clamp(2rem, 8svh, 6rem); }
+  html.enhanced [data-scene][data-layout='center'] { justify-content: flex-end; padding-bottom: max(3.5rem, 14svh); }
+  html.enhanced [data-scene][data-layout='hero'] .scene__detail { grid-column: 7 / -1; }
+
+  html.enhanced .scene-nav { left: auto; right: 0.25rem; top: 50%; bottom: auto; transform: translateY(-50%); }
+  .scene-nav ol { flex-direction: column; }
+  .scene-nav a { width: 2.75rem; height: 1.75rem; position: relative; }
+  .scene-nav a::after { width: 0.75rem; height: 2px; }
+  .scene-nav a:hover::after { transform: scaleX(1.5); }
+  .scene-nav a[aria-current]::after { width: 0.75rem; height: 4px; transform: scaleX(2); }
+  .scene-nav a:hover .scene-nav__label, .scene-nav a:focus-visible .scene-nav__label {
+    width: auto; height: auto; clip-path: none; right: 100%; padding: 0.25rem 0.5rem;
+    background: var(--ink); color: var(--paper); font-size: var(--text-small); line-height: 1.2;
+  }
+}

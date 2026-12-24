@@ -1,0 +1,18 @@
+---
+import markRaw from '../assets/mark.svg?raw';
+import { siteName } from '../config';
+
+const mark = markRaw.replace(/ id="[^"]*"/g, '').replace('<svg', '<svg aria-hidden="true" focusable="false"');
+const links = [
+  { href: '/', label: 'Home' },
+  { href: '/about', label: 'About' },
+];
+const path = Astro.url.pathname.replace(/\/$/, '') || '/';
+---
+
+<header class="site-header">
+  <a class="brand" href="/" aria-label={`${siteName}, home`}><Fragment set:html={mark} /></a>
+  <nav aria-label="Main">
+    {links.map(({ href, label }) => <a href={href} aria-current={path === href ? 'page' : undefined}>{label}</a>)}
+  </nav>
+</header>

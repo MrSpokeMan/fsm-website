@@ -1,0 +1,54 @@
+---
+import '@fontsource-variable/archivo';
+import '../styles/tokens.css';
+import '../styles/global.css';
+import '../styles/scene.css';
+import '../styles/enhanced.css';
+import Header from '../components/Header.astro';
+import Scene from '../components/Scene.astro';
+import { siteName } from '../config';
+import type { Page } from '../content/types';
+
+interface Props { page: Page }
+const { title, description, scenes } = Astro.props.page;
+---
+
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <!-- Inline, so that the opt-in is there at the first reveal. Its hash is in nginx.conf. -->
+    <style is:inline>@media (prefers-reduced-motion: no-preference) { @view-transition { navigation: auto; } }</style>
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>{title}</title>
+    <meta name="description" content={description} />
+    <meta property="og:type" content="website" />
+    <meta property="og:site_name" content={siteName} />
+    <meta property="og:title" content={title} />
+    <meta property="og:description" content={description} />
+    <meta name="theme-color" content="#f1f1ef" />
+    <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
+  </head>
+  <body>
+    <a class="skip-link" href="#content">Skip to content</a>
+    <Header />
+    <main id="content">
+      <div class="track" data-track data-count={scenes.length}>
+        <div class="stage" data-stage>
+          <canvas data-particles aria-hidden="true"></canvas>
+          {scenes.map((scene, i) => <Scene scene={scene} first={i === 0} />)}
+        </div>
+      </div>
+      <nav class="scene-nav" data-scene-nav aria-label="Scenes">
+        <ol>
+          {scenes.map((s) => (
+            <li><a href={`#${s.id}`}><span class="scene-nav__label">{s.nav}</span></a></li>
+          ))}
+        </ol>
+      </nav>
+    </main>
+    <script>
+      import '../lib/scenes';
+    </script>
+  </body>
+</html>

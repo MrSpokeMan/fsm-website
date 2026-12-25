@@ -9,8 +9,6 @@ Requires=docker.service
 [Service]
 Type=oneshot
 WorkingDirectory=/opt/fsm
-TimeoutStartSec=5min
-ExecStart=/usr/bin/docker compose pull --quiet
-ExecStart=/usr/bin/docker compose up -d --no-build --wait --wait-timeout 120
-# Removes only old images of this site.
-ExecStart=/usr/bin/docker image prune --force --filter label=org.opencontainers.image.source=https://github.com/MrSpokeMan/fsm-website
+# A pull and two starts of at most 2 minutes each: the new image, then the last healthy one.
+TimeoutStartSec=10min
+ExecStart=/opt/fsm/fsm-deploy.sh

@@ -4,7 +4,7 @@ Every merge to `main` goes live without a command on the server. The setup below
 
 ```text
 push to main -> GitHub Actions: checks -> image to GHCR
-server timer (1 minute) -> docker compose pull -> docker compose up
+server timer (1 minute) -> fsm-deploy.sh: pull, start, wait for the health check, go back if it fails
 GitHub Actions -> reads SITE_URL/version.txt until it shows the new commit
 ```
 
@@ -48,6 +48,7 @@ You do not need a server user for the deploy (systemd runs it as root).
    ```sh
    sudo install -d -m 755 /opt/fsm
    sudo install -m 644 compose.yaml /opt/fsm/compose.yaml
+   sudo install -m 755 deploy/fsm-deploy.sh /opt/fsm/fsm-deploy.sh
    echo 'FSM_IMAGE=ghcr.io/mrspokeman/fsm-website:main' | sudo tee /opt/fsm/.env
    sudo install -m 644 deploy/fsm-deploy.service deploy/fsm-deploy.timer /etc/systemd/system/
    sudo systemctl daemon-reload
@@ -107,7 +108,24 @@ systemctl list-timers fsm-deploy.timer   # next check
 journalctl -u fsm-deploy -n 50       # deploy log
 ```
 
+## Failed deploy
+
+`fsm-deploy.sh` keeps the last healthy image as `fsm-site:last-good`. If a new image is not healthy in 2 minutes, the script starts `last-good` again and marks the new image as `fsm-site:failed`. The site is down during this time. The next runs skip the failed image until `main` has a new one. If `last-good` also does not start, the server is the problem: nothing is marked, and each run tries again.
+
+The `deploy` job then fails, because the site does not serve the new commit. GitHub sends an email to the person who merged. For this, "Actions" in GitHub Settings, Notifications must be on for email.
+
+Fix the commit or revert it. To try the same image again, for example after a repair of the server:
+
+```sh
+sudo docker image rm fsm-site:failed
+sudo systemctl start fsm-deploy.service
+```
+
+After a change of `fsm-deploy.sh`, run `sh deploy/fsm-deploy.test.sh` on a computer with Docker. It takes about one minute. CI does not run it.
+
 ## Rollback
+
+Use this when the image is healthy but the site is wrong.
 
 Normal way: revert the bad commit on `main`. It deploys like any other commit.
 
@@ -120,7 +138,7 @@ sudo systemctl start fsm-deploy.service
 
 The server stays on that version, and new `deploy` jobs fail until you set the tag back to `main`. Do not re-run an old `deploy` job: it moves the `main` tag back to the old commit.
 
-## Changes to compose.yaml or to the systemd files
+## Changes to compose.yaml or to the files in deploy/
 
 These are **not** deployed automatically, on purpose. If the server applied them from the repository, everyone who can push to `main` would be root on the server. After such a change, read the diff, then do `git pull` and step 5 again, and run `sudo systemctl start fsm-deploy.service`. If the server is pinned to a `sha-` tag, skip the `.env` line of step 5: it sets the tag back to `main`.
 
@@ -132,6 +150,7 @@ These are **not** deployed automatically, on purpose. If the server applied them
 | Job times out, `journalctl` shows `denied` or `unauthorized` | Is the package public? |
 | Job times out, `journalctl` shows `exec format error` | `DEPLOY_RUNNER` does not match `uname -m` |
 | Job times out, no error on the server | Is the timer enabled? Is the server pinned to a `sha-` tag? Is `SITE_URL` correct? |
-| Container unhealthy | `cd /opt/fsm && sudo docker compose logs --tail 50`, then roll back |
+| Job times out, `journalctl` shows `Skip` or `did not start` | The new image failed and the last healthy one runs. The container log is in the same journal. See "Failed deploy". |
+| Container unhealthy, no rollback | `cd /opt/fsm && sudo docker compose logs --tail 50` |
 
-There is no automatic rollback: a new image that does not start leaves the site down until you roll back. In a pull request that changes the site or its tests, the e2e tests run the site behind the same nginx configuration. They do not run for a change of only documentation, `.github/`, `deploy/` or `compose.yaml`, and they do not run again after the merge.
+In a pull request that changes the site or its tests, the e2e tests run the site behind the same nginx configuration. They do not run for a change of only documentation, `.github/`, `deploy/` or `compose.yaml`, and they do not run again after the merge.

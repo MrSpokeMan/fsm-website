@@ -1,6 +1,6 @@
 # FSM Engineering Advisory Labs site
 
-Static site built with Astro. Two pages: `/` and `/about`.
+Static site built with Astro. Two pages in two languages: `/` and `/about` (English), `/pl/` and `/pl/about` (Polish).
 
 ## Develop
 
@@ -19,8 +19,15 @@ pnpm test:e2e   # Playwright against the production image on port 4329 (needs Do
 
 ## Where to change things
 
-- Copy: `src/content/home.ts` and `src/content/about.ts`.
+- Copy: `src/content/home.ts` and `src/content/about.ts`. Header and interface names: `src/content/ui.ts`.
+- Public domain: `site` in `astro.config.mjs`. It gives the canonical, `og:url` and `hreflang` URLs.
 - Contact link: `contactHref` in `src/config.ts`. While it is empty, no contact button is shown.
+
+## Theme and language
+
+- Theme: `public/theme.js` sets `data-theme` on `<html>` before the first paint. The system setting applies until the reader uses the header button; the choice is kept in `localStorage`. The two palettes are in `src/styles/tokens.css`. A scene with `tone: 'invert'` uses the other palette.
+- Language: each content file has an `en` and a `pl` block. To change copy, change both, and BRIEF.md and `e2e/copy.spec.ts` with them. `pnpm check` fails if `pl` misses a key. The scene structure (id, formation, layout, order) is defined once, below the two blocks.
+- After a copy change run `pnpm test:e2e`: it fails on text that does not fit and on a word that breaks in the middle.
 
 ## Run with Docker
 
@@ -43,16 +50,7 @@ curl -sI http://127.0.0.1:8070/ | grep -iE 'content-security|cache-control|x-con
 
 ## Deploy on the server
 
-First time:
-
-```sh
-git clone git@github.com:MrSpokeMan/fsm-website.git company-site
-cd company-site && docker compose up -d --build
-```
-
-Update: `git pull && docker compose up -d --build`
-
-If host port 8070 is in use, change only the left number in `ports` in `compose.yaml`.
+See [docs/deploy.md](docs/deploy.md). If host port 8070 is in use, change only the left number in `ports` in `compose.yaml`.
 
 ## Publish with TSDProxy
 
@@ -77,5 +75,5 @@ The labels in `compose.yaml` publish the site as `https://fsm.<tailnet>.ts.net`.
 - Contact address or form for `contactHref`.
 - Facts about Sławomir Mirski: industries, type of projects, years.
 - Permission to publish the project descriptions (Filip Mirski's professional experience).
-- Domain, `og:url` and `og:image`.
+- `og:image`.
 - Privacy notice, only if a contact form or analytics is added.

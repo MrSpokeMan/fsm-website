@@ -1,0 +1,16 @@
+# Installed to /etc/systemd/system/. Runs as root from /opt/fsm, which only root can write.
+# See docs/deploy.md.
+[Unit]
+Description=Pull and run the latest FSM website image
+Wants=network-online.target
+After=network-online.target docker.service
+Requires=docker.service
+
+[Service]
+Type=oneshot
+WorkingDirectory=/opt/fsm
+TimeoutStartSec=5min
+ExecStart=/usr/bin/docker compose pull --quiet
+ExecStart=/usr/bin/docker compose up -d --no-build --wait --wait-timeout 120
+# Removes only old images of this site.
+ExecStart=/usr/bin/docker image prune --force --filter label=org.opencontainers.image.source=https://github.com/MrSpokeMan/fsm-website

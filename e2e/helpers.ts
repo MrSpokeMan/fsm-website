@@ -3,8 +3,10 @@ import { about } from '../src/content/about';
 import { home } from '../src/content/home';
 
 export const pages = [
-  { path: '/', scenes: home.scenes },
-  { path: '/about', scenes: about.scenes },
+  { path: '/', scenes: home('en').scenes },
+  { path: '/about', scenes: about('en').scenes },
+  { path: '/pl/', scenes: home('pl').scenes },
+  { path: '/pl/about', scenes: about('pl').scenes },
 ];
 
 /** Every test also fails on a console error, a page error or a console warning from the CSP. */
@@ -61,3 +63,27 @@ export function outside(page: Page) {
     );
   });
 }
+
+/** Words that wrap in the middle. `overflow-wrap` hides them from the overflow checks. */
+export function brokenWords(page: Page) {
+  return page.evaluate(() => {
+    const walker = document.createTreeWalker(document.querySelector('[data-active]') ?? document.querySelector('main')!, NodeFilter.SHOW_TEXT);
+    const broken: string[] = [];
+    while (walker.nextNode()) {
+      const node = walker.currentNode as Text;
+      if (node.parentElement!.closest('.visually-hidden')) continue;
+      for (const match of node.data.matchAll(/[^\s-]+/g)) {
+        const range = document.createRange();
+        range.setStart(node, match.index);
+        range.setEnd(node, match.index + match[0].length);
+        if (new Set([...range.getClientRects()].map((r) => Math.round(r.top))).size > 1) broken.push(match[0]);
+      }
+    }
+    return broken;
+  });
+}
+
+/** True when the header items do not fit on one row: it is then higher than `--header`. */
+export const headerWraps = (page: Page) =>
+  page.evaluate(() => document.querySelector<HTMLElement>('.site-header')!.offsetHeight >
+    4 * parseFloat(getComputedStyle(document.documentElement).fontSize) + 0.5);

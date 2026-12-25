@@ -1,7 +1,8 @@
 services:
   web:
     build: .
-    image: fsm-site:local
+    # The server sets FSM_IMAGE to the GHCR image (docs/deploy.md). Locally it stays fsm-site:local.
+    image: ${FSM_IMAGE:-fsm-site:local}
     # Loopback only, for checks on the host. TSDProxy reaches the container through the proxy network.
     ports:
       - "127.0.0.1:8070:8080"

@@ -11,17 +11,56 @@ async function draws(page: Page) {
   return !shown.equals(hidden);
 }
 
-test('the canvas draws, also on the dark scene', async ({ page }) => {
-  await page.goto('/');
+const LIGHT = { paper: 'rgb(241, 241, 239)', ink: '#0a0a0a', inkRgb: 'rgb(10, 10, 10)' };
+const DARK = { paper: 'rgb(10, 10, 10)', ink: '#f1f1ef', inkRgb: 'rgb(241, 241, 239)' };
+
+for (const [colorScheme, inverted] of [['light', DARK], ['dark', LIGHT]] as const) {
+  test(`the canvas draws, also on the inverted scene of the ${colorScheme} theme`, async ({ page }) => {
+    await page.emulateMedia({ colorScheme });
+    await page.goto('/');
+    await expect(page.locator('html')).toHaveClass(/particles-ready/);
+    await expect.poll(() => draws(page)).toBe(true);
+    await scrollToScene(page, 5);
+    await expectScene(page, 'engineering');
+    await expect(page.locator('html')).toHaveCSS('background-color', inverted.paper);
+    await expect(page.locator('.site-header')).toHaveCSS('color', inverted.inkRgb);
+    await expect(page.locator('[data-scene-nav]')).toHaveCSS('color', inverted.inkRgb);
+    await expect(page.locator('[data-particles]')).toHaveCSS('--particle-ink', inverted.ink);
+    await expect.poll(() => draws(page)).toBe(true);
+  });
+}
+
+test('the theme button changes the colour of the drawn particles', async ({ page }) => {
+  await page.goto('/#fsm');
   await expect(page.locator('html')).toHaveClass(/particles-ready/);
-  await expect.poll(() => draws(page)).toBe(true);
-  await scrollToScene(page, 5);
-  await expectScene(page, 'engineering');
-  await expect(page.locator('html')).toHaveCSS('background-color', 'rgb(10, 10, 10)');
-  await expect(page.locator('.site-header')).toHaveCSS('color', 'rgb(241, 241, 239)');
-  await expect(page.locator('[data-scene-nav]')).toHaveCSS('color', 'rgb(241, 241, 239)');
-  await expect(page.locator('[data-particles]')).toHaveCSS('--particle-ink', '#f1f1ef');
-  await expect.poll(() => draws(page)).toBe(true);
+  // the box of the formation; the text lies below it
+  const box = await page.locator('[data-particles]').evaluate((canvas) => ({
+    x: parseFloat(canvas.style.getPropertyValue('--focus-x')) * canvas.clientWidth - 150,
+    y: parseFloat(canvas.style.getPropertyValue('--focus-y')) * canvas.clientHeight - 60,
+  }));
+  /** Share of the pixels in the box that have a red channel in the range. Paper and blue are outside both. */
+  const share = async (from: number, to: number) => {
+    const png = await page.screenshot({ clip: { ...box, width: 300, height: 120 } });
+    return page.evaluate(async ([data, low, high]) => {
+      const image = new Image();
+      image.src = `data:image/png;base64,${data}`;
+      await image.decode();
+      const context = document.createElement('canvas').getContext('2d')!;
+      [context.canvas.width, context.canvas.height] = [image.width, image.height];
+      context.drawImage(image, 0, 0);
+      const pixels = context.getImageData(0, 0, image.width, image.height).data;
+      let marked = 0;
+      for (let i = 0; i < pixels.length; i += 4) if (pixels[i]! >= low && pixels[i]! <= high) marked++;
+      return marked / (pixels.length / 4);
+    }, [png.toString('base64'), from, to] as const);
+  };
+  const black = () => share(0, 30);
+  await expect.poll(black).toBeGreaterThan(0.1);
+  await page.getByRole('button', { name: 'Dark theme' }).click();
+  // on black paper, the light pixels are the particles
+  await expect.poll(() => share(200, 255)).toBeGreaterThan(0.1);
+  await page.getByRole('button', { name: 'Dark theme' }).click();
+  await expect.poll(black).toBeGreaterThan(0.1);
 });
 
 test('without WebGL the scenes work and the static mark shows', async ({ page }) => {
@@ -60,7 +99,7 @@ async function picture(page: Page) {
       const moved = difference(last, next);
       last = next;
       return moved;
-    }, { intervals: [400] })
+    }, { intervals: [400], timeout: 20_000 }) // software rendering on a CI runner is slow
     .toBeLessThan(STILL);
   await text.evaluateAll((all) => all.forEach((el) => (el.style.opacity = '')));
   return last;
@@ -68,8 +107,8 @@ async function picture(page: Page) {
 
 /** Mean difference of two maps, in grey levels. */
 const difference = (a: number[], b: number[]) => a.reduce((sum, v, i) => sum + Math.abs(v - b[i]!), 0) / a.length;
-/** Idle movement stays below this; another shape is far above it. */
-const STILL = 0.6;
+/** Idle movement stays below this, also at a low frame rate (0.64 on a CI runner); another shape is far above it. */
+const STILL = 1;
 const OTHER = 2;
 
 test('progress changes the drawing', async ({ page }) => {

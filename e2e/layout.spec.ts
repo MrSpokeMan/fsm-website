@@ -1,6 +1,6 @@
 import AxeBuilder from '@axe-core/playwright';
 import { expect, type Page } from '@playwright/test';
-import { expectScene, outside, pages, scrollToScene, settled, test } from './helpers';
+import { brokenWords, expectScene, headerWraps, outside, pages, scrollToScene, settled, test } from './helpers';
 
 const sizes = [
   [320, 568], [320, 480], [375, 667], [768, 1024], [900, 480], [1024, 768], [1440, 900], [844, 390],
@@ -18,6 +18,7 @@ for (const { path, scenes } of pages) {
       if (height < 480) {
         await expect(page.locator('html')).not.toHaveClass(/enhanced/);
         for (const { id } of scenes) await expect(page.locator(`#${id}`)).toBeVisible();
+        expect(await brokenWords(page)).toEqual([]);
         return;
       }
       for (const [i, { id }] of scenes.entries()) {
@@ -25,19 +26,32 @@ for (const { path, scenes } of pages) {
         await expectScene(page, id);
         await settled(page);
         expect(await outside(page), id).toEqual([]);
+        expect(await brokenWords(page), id).toEqual([]);
+        expect(await headerWraps(page), id).toBe(false);
       }
     });
   }
 
-  test(`${path}: axe finds nothing in any scene`, async ({ page }) => {
-    await page.goto(path);
-    for (const [i, { id }] of scenes.entries()) {
-      await scrollToScene(page, i);
-      await expectScene(page, id);
-      await settled(page);
-      expect((await new AxeBuilder({ page }).analyze()).violations, id).toEqual([]);
-    }
-  });
+  for (const colorScheme of ['light', 'dark'] as const) {
+    test(`${path}, ${colorScheme}: axe finds nothing in any scene`, async ({ page }) => {
+      await page.emulateMedia({ colorScheme });
+      await page.goto(path);
+      for (const [i, { id }] of scenes.entries()) {
+        await scrollToScene(page, i);
+        await expectScene(page, id);
+        await settled(page);
+        expect((await new AxeBuilder({ page }).analyze()).violations, id).toEqual([]);
+        expect(await outside(page), id).toEqual([]);
+      }
+    });
+
+    // axe needs JavaScript, so it checks the stacked page under reduced motion only.
+    test(`${path}, ${colorScheme}: axe finds nothing on the stacked page`, async ({ page }) => {
+      await page.emulateMedia({ reducedMotion: 'reduce', colorScheme });
+      await page.goto(path);
+      expect((await new AxeBuilder({ page }).analyze()).violations).toEqual([]);
+    });
+  }
 
   for (const [name, options] of [
     ['reduced motion', { reducedMotion: 'reduce' }],
@@ -64,19 +78,12 @@ for (const { path, scenes } of pages) {
       });
     });
   }
-
-  // axe needs JavaScript, so it checks the stacked page under reduced motion only.
-  test(`${path}: axe finds nothing on the stacked page`, async ({ page }) => {
-    await page.emulateMedia({ reducedMotion: 'reduce' });
-    await page.goto(path);
-    expect((await new AxeBuilder({ page }).analyze()).violations).toEqual([]);
-  });
 }
 
 // The default font size of the browser, not a style of the page: it also changes what `em` means in media queries.
 const fontCases = [
   ...[[320, 568], [375, 667], [1440, 900]].flatMap(([w, h]) => [18, 20, 24, 32].map((font) => [w!, h!, font] as const)),
-  [320, 800, 24], [360, 800, 20], [360, 800, 24], [390, 844, 24], [1024, 768, 24],
+  [320, 800, 24], [480, 800, 24], [360, 800, 20], [360, 800, 24], [390, 844, 24], [1024, 768, 24],
 ] as const;
 for (const { path, scenes } of pages) {
   for (const [width, height, font] of fontCases) {
@@ -90,6 +97,8 @@ for (const { path, scenes } of pages) {
       if (!(await page.locator('html.enhanced').count())) {
         expect(await noSideScroll(page)).toBe(0);
         await expect(page.locator('[inert]')).toHaveCount(0);
+        // at 32px single words are wider than a phone
+        if (font <= 24) expect(await brokenWords(page)).toEqual([]);
         return;
       }
       for (const [i, { id }] of scenes.entries()) {
@@ -97,7 +106,17 @@ for (const { path, scenes } of pages) {
         await expectScene(page, id);
         await settled(page);
         expect(await outside(page), id).toEqual([]);
+        expect(await headerWraps(page), id).toBe(false);
       }
     });
   }
 }
+
+test('a stage size that changes without a window resize does not stop the scenes', async ({ page }) => {
+  await page.goto('/');
+  await expectScene(page, 'intro');
+  await page.locator('[data-stage]').evaluate((stage) => (stage.style.height = '600px'));
+  await page.evaluate(() => new Promise((done) => requestAnimationFrame(() => requestAnimationFrame(done))));
+  await scrollToScene(page, 3);
+  await expectScene(page, 'software');
+});

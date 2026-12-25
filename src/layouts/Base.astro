@@ -8,13 +8,17 @@ import Header from '../components/Header.astro';
 import Scene from '../components/Scene.astro';
 import { siteName } from '../config';
 import type { Page } from '../content/types';
+import { paths, ui, type Lang } from '../content/ui';
 
 interface Props { page: Page }
-const { title, description, scenes } = Astro.props.page;
+const { lang, key, title, description, scenes } = Astro.props.page;
+const t = ui[lang];
+// the public address of this page in a language; `site` is in astro.config.mjs
+const url = (l: Lang) => new URL(paths[l][key], Astro.site).href;
 ---
 
 <!doctype html>
-<html lang="en">
+<html lang={lang}>
   <head>
     <meta charset="utf-8" />
     <!-- Inline, so that the opt-in is there at the first reveal. Its hash is in nginx.conf. -->
@@ -22,16 +26,24 @@ const { title, description, scenes } = Astro.props.page;
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <title>{title}</title>
     <meta name="description" content={description} />
+    <!-- Before theme.js, which updates it. -->
+    <meta name="theme-color" content="#f1f1ef" />
+    <!-- Classic and blocking: the theme is set before the first paint. -->
+    <script is:inline src="/theme.js"></script>
     <meta property="og:type" content="website" />
     <meta property="og:site_name" content={siteName} />
     <meta property="og:title" content={title} />
     <meta property="og:description" content={description} />
-    <meta name="theme-color" content="#f1f1ef" />
+    <meta property="og:url" content={url(lang)} />
+    <link rel="canonical" href={url(lang)} />
+    <link rel="alternate" hreflang="en" href={url('en')} />
+    <link rel="alternate" hreflang="pl" href={url('pl')} />
+    <link rel="alternate" hreflang="x-default" href={url('en')} />
     <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
   </head>
   <body>
-    <a class="skip-link" href="#content">Skip to content</a>
-    <Header />
+    <a class="skip-link" href="#content">{t.skip}</a>
+    <Header lang={lang} current={key} />
     <main id="content">
       <div class="track" data-track data-count={scenes.length}>
         <div class="stage" data-stage>
@@ -39,7 +51,7 @@ const { title, description, scenes } = Astro.props.page;
           {scenes.map((scene, i) => <Scene scene={scene} first={i === 0} />)}
         </div>
       </div>
-      <nav class="scene-nav" data-scene-nav aria-label="Scenes">
+      <nav class="scene-nav" data-scene-nav aria-label={t.scenes}>
         <ol>
           {scenes.map((s) => (
             <li><a href={`#${s.id}`}><span class="scene-nav__label">{s.nav}</span></a></li>

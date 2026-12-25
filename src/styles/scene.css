@@ -12,7 +12,8 @@
 .scene__body > * { grid-column: 1 / -1; min-width: 0; }
 
 .scene__title {
-  font-size: var(--text-title); font-weight: 650; line-height: 0.98; letter-spacing: -0.005em;
+  /* the vw cap: long words must not break with a large default font on a small screen */
+  font-size: min(var(--text-title), 10vw); font-weight: 650; line-height: 0.98; letter-spacing: -0.005em;
   text-wrap: balance; overflow-wrap: break-word;
 }
 .scene__label {
@@ -54,7 +55,7 @@
 #fsm .scene__text { color: var(--ink); font-size: clamp(1.5rem, 0.5rem + 3.6vw, 3.25rem); font-weight: 600; line-height: 1.05; letter-spacing: -0.012em; }
 
 .scene[data-layout='hero'] { min-height: calc(100svh - var(--header)); display: grid; align-content: end; }
-.scene[data-layout='hero'] .scene__title { font-size: var(--text-hero); line-height: 0.92; letter-spacing: -0.005em; max-width: 9em; }
+.scene[data-layout='hero'] .scene__title { font-size: min(var(--text-hero), 14vw); line-height: 0.92; letter-spacing: -0.005em; max-width: 9em; }
 .scene[data-layout='hero'] .scene__mark { max-width: 14rem; margin-bottom: 1rem; }
 .scene[data-layout='hero'] .scene__detail { border-top: 1px solid var(--rule); padding-top: 1.25rem; }
 

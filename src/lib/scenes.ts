@@ -10,6 +10,9 @@ const stage = document.querySelector<HTMLElement>('[data-stage]')!;
 const canvas = document.querySelector<HTMLCanvasElement>('[data-particles]')!;
 const scenes = [...document.querySelectorAll<HTMLElement>('[data-scene]')];
 const links = [...document.querySelectorAll<HTMLAnchorElement>('[data-scene-nav] a')];
+// The other language, at the same scene. Scene 0 needs no hash.
+const languageLink = document.querySelector<HTMLAnchorElement>('[data-lang-link]')!;
+const linkLanguage = () => (languageLink.hash = index ? scenes[index]!.id : '');
 const ENHANCED = '(prefers-reduced-motion: no-preference) and (min-width: 20em) and (min-height: 30em)';
 const modeChanges = matchMedia(ENHANCED); // only for the change event
 // A new list for each read: Chromium sends no change event to a list whose `matches` was read first.
@@ -21,7 +24,7 @@ let enhanced = false;
 let index = 0; // the scene the reader is at, in both modes
 let progress = 0;
 let size = ''; // stage size at the last layout
-let pinned = -1; // scroll position that leave() set
+let pinned = NaN; // scroll position that leave() set
 let particles: Particles | undefined;
 
 const clamp = (v: number, min: number, max: number) => Math.min(max, Math.max(min, v));
@@ -86,12 +89,12 @@ function place() {
   canvas.style.setProperty('--focus-y', String((top + bottom) / 2 / height));
   canvas.style.setProperty('--focus-scale', String(scale));
   canvas.style.setProperty('--particle-opacity', String(opacity));
-  // The scattered field keeps clear of the small text and the header links. The value stays for the way back.
+  // The scattered field keeps clear of the small text and the header controls. The value stays for the way back.
   const detail = scene.querySelector<HTMLElement>('.scene__detail');
   if (formation === 'scatter' && detail) {
     const { offsetLeft: x, offsetTop: y, offsetWidth: w, offsetHeight: h } = detail;
     const text = detail.querySelector<HTMLElement>('.scene__text');
-    const links = document.querySelector('.site-header nav')!.getBoundingClientRect();
+    const links = document.querySelector('.site-header__tools')!.getBoundingClientRect();
     const boxes = [x, y, x + Math.min(w, text?.offsetWidth ?? w), y + h, links.left, links.top, links.right, links.bottom];
     canvas.style.setProperty('--quiet', boxes.join(' '));
   }
@@ -109,6 +112,7 @@ function show(next: number) {
     if (i === index) link.setAttribute('aria-current', 'true');
     else link.removeAttribute('aria-current');
   });
+  linkLanguage();
   if (held) focusHeading(index);
   clearTimeout(unsaved);
   const wait = savedAt + SAVE_GAP - performance.now();
@@ -179,6 +183,24 @@ function leave() {
   pinned = window.scrollY;
 }
 
+/** The scene under the header. At the end of the page the last scenes cannot get there. */
+function stackedScene(): number {
+  if (window.scrollY + innerHeight >= root.scrollHeight - 2) {
+    // A jump to one of them stops here too: the hash tells which scene the reader asked for.
+    const asked = sceneFromHash(location.hash);
+    return asked !== undefined && scenes[asked]!.getBoundingClientRect().top >= 0 ? asked : last;
+  }
+  const line = document.querySelector<HTMLElement>('.site-header')!.offsetHeight + 1;
+  return Math.max(0, scenes.findLastIndex((s) => s.getBoundingClientRect().top <= line));
+}
+
+function followStacked() {
+  index = stackedScene();
+  linkLanguage();
+}
+// a jump from the end of the page to a scene that is already on screen does not scroll
+window.addEventListener('hashchange', () => enhanced || followStacked());
+
 window.addEventListener(
   'scroll',
   () => {
@@ -186,10 +208,11 @@ window.addEventListener(
     if (enhanced !== wantsEnhanced()) return;
     if (!enhanced) {
       if (Math.abs(window.scrollY - pinned) < 2) return;
-      index = Math.max(0, scenes.findLastIndex((s) => s.getBoundingClientRect().top <= innerHeight / 3));
+      pinned = NaN;
+      followStacked();
       return;
     }
-    if (stageSize() !== size) return; // the resize handler restores the position
+    if (stageSize() !== size) return; // the resize observer restores the position
     progress = clamp(-track.getBoundingClientRect().top / stage.offsetHeight, 0, last);
     const next = Math.round(progress);
     if (next !== index) show(next);
@@ -199,12 +222,13 @@ window.addEventListener(
 );
 
 // The stage is 100svh: a mobile address bar does not change its size, so progress does not move.
-window.addEventListener('resize', () => {
+// An observer, not `resize`: the size can also settle after the start, and scrolling waits for this.
+new ResizeObserver(() => {
   if (!enhanced || !wantsEnhanced() || stageSize() === size) return;
   size = stageSize();
   scrollToProgress(progress);
   place();
-});
+}).observe(stage);
 
 modeChanges.addEventListener('change', (event) => (event.matches ? enter() : leave()));
 
@@ -251,7 +275,10 @@ void document.fonts.ready.then(() => enhanced && place());
 const landing = sceneFromState() ?? sceneFromHash(location.hash);
 index = landing ?? 0;
 if (wantsEnhanced()) enter();
-else root.classList.add('stacked');
+else {
+  root.classList.add('stacked');
+  linkLanguage();
+}
 // The browser can do its own fragment scroll late.
 // Not after the reader has done something: that would throw them back.
 if (landing !== undefined) {

@@ -24,6 +24,27 @@ const copy: Record<string, Record<string, string[]>> = {
     slawomir: ['Sławomir Mirski', 'Technical Director, Design Engineer', 'Brings experience in running a business and working with clients. Leads consulting, solution design and strategy at FSM.'],
     next: ['Engineering and judgement, together.', 'See what we do'],
   },
+  '/pl/': {
+    intro: ['AI, które sprawdza się na produkcji.', 'Oprogramowanie i systemy agentowe AI, które działają niezawodnie także po wdrożeniu.'],
+    fsm: ['FSM Engineering Advisory Labs', 'Engineering Advisory Labs'],
+    agents: ['Agenci, którzy kończą zadanie.', 'Agenci korzystają z narzędzi, trzymają się jasnych reguł i przekazują ludziom prawdziwe wyjątki. Szukają odpowiedzi w Twoich danych. Sprawdzają dokumenty pod kątem reguł biznesowych.'],
+    software: ['Oprogramowanie wokół nich.', 'Backendy w Pythonie, aplikacje webowe, integracje i potoki danych. Agent jest tak dobry jak system, w którym działa.'],
+    advisory: ['Najpierw decyzja, potem budowa.', 'Doradztwo, projektowanie rozwiązań i strategia. Pomagamy wybrać to, co warto zbudować, zaplanować prace i poprowadzić je z Twoimi klientami i zespołami.'],
+    engineering: ['Podstawą jest inżynieria, nie demo.', 'Ewaluacja: testy scenariuszowe przed każdym wydaniem.', 'Obserwowalność: ślady i koszt każdego wywołania.', 'Bezpieczeństwo: guardrails, maskowanie danych osobowych, ochrona przed prompt injection.', 'Wdrożenie: system przetestowany od początku do końca.'],
+    people: ['Dwie osoby. Jeden odpowiedzialny zespół.', 'Filip Mirski buduje AI. Sławomir Mirski prowadzi stronę techniczną.', 'Poznaj zespół'],
+  },
+  '/pl/about': {
+    about: ['Ludzie, którzy tworzą FSM.', 'Inżynieria agentowego AI i kierownictwo techniczne w jednym zespole.'],
+    filip: ['Filip Mirski', 'AI/ML Agentic Engineer', 'Projektuje i buduje agentów LLM, systemy wyszukiwania oraz ewaluację, która pilnuje ich rzetelności. Dalej: wybrane doświadczenie zawodowe.'],
+    processes: ['Filip Mirski / Wybrane doświadczenie', '1 / 6', 'Agenci do akceptacji i onboardingu', 'Agenci z narzędziami działają na jawnej maszynie stanów, z ponowieniami, politykami i pełnym śladem audytowym. Do człowieka trafiają tylko prawdziwe wyjątki.', 'PydanticAI', 'LangGraph', 'FastAPI', 'PostgreSQL'],
+    documents: ['2 / 6', 'Dokumenty odczytane i sprawdzone', 'OCR i ekstrakcja strukturalna zamieniają skany w zweryfikowane dane. Reguły biznesowe wskazują, co wymaga sprawdzenia.', 'Azure AI Document Intelligence', 'Azure OpenAI', 'Pydantic'],
+    search: ['3 / 6', 'Wyszukiwanie i czat, które podają źródła', 'Wyszukiwanie hybrydowe z rerankingiem w treściach, które stale się zmieniają. Każda odpowiedź pokazuje, skąd pochodzi.', 'pgvector', 'Milvus', 'Rerankery', 'Next.js'],
+    llmops: ['4 / 6', 'Zmiany promptów, które można zmierzyć', 'Wersjonowane prompty, śledzenie wywołań, limity kosztów i bramki ewaluacyjne. Testy statystyczne zamiast wrażeń.', 'Logfire', 'Arize Phoenix', 'LangSmith', 'OpenTelemetry'],
+    voice: ['5 / 6', 'Asystent, z którym można porozmawiać', 'Agent konwersacyjny z obsługą mowy, lokalną transkrypcją oraz zabezpieczeniami wejścia i wyjścia.', 'Rozpoznawanie mowy', 'Agenci LLM', 'Audio ML'],
+    knowledge: ['6 / 6', 'Rozproszone teksty, jedno miejsce na pytania', 'Potoki zbierają i porządkują dokumenty w niespójnych formatach, a potem pozwalają przeszukiwać je według znaczenia.', 'BeautifulSoup', 'Potoki LLM', 'Bazy wektorowe', 'FastAPI'],
+    slawomir: ['Sławomir Mirski', 'Dyrektor techniczny, konstruktor', 'Wnosi doświadczenie w prowadzeniu firmy i pracy z klientami. W FSM prowadzi doradztwo, projektowanie rozwiązań i strategię.'],
+    next: ['Inżynieria i rozsądek, razem.', 'Zobacz, co robimy'],
+  },
 };
 
 for (const [path, scenes] of Object.entries(copy)) {
@@ -37,5 +58,16 @@ for (const [path, scenes] of Object.entries(copy)) {
       // the hidden heading contains this text too: check the visible line itself
       if (id === 'fsm') await expect(section.locator('.scene__text')).toHaveText('Engineering Advisory Labs');
     }
+  });
+}
+
+for (const [path, labels] of [
+  ['/pl/', ['Wstęp', 'FSM', 'Agenci', 'Oprogramowanie', 'Doradztwo', 'Inżynieria', 'Zespół']],
+  ['/pl/about', ['O nas', 'Filip Mirski', 'Akceptacje i onboarding', 'Dokumenty', 'Wyszukiwanie i czat', 'Zmiany promptów',
+    'Asystent głosowy', 'Wiedza', 'Sławomir Mirski', 'Dalej']],
+] as const) {
+  test(`${path} has the scene names of the brief`, async ({ page }) => {
+    await page.goto(path);
+    await expect(page.locator('[data-scene-nav] a')).toHaveText([...labels]);
   });
 }

@@ -52,9 +52,15 @@ curl -sI http://127.0.0.1:8070/ | grep -iE 'content-security|cache-control|x-con
 
 A merge to `main` publishes the site: GitHub Actions tests and builds an image, and the server pulls it. `main` accepts only pull requests with a green `checks` job. The pipeline, the server, the domain and the rollback are in [docs/deploy.md](docs/deploy.md).
 
+## Dependency updates
+
+Dependabot opens pull requests each week for npm, GitHub Actions and the Docker base images (`.github/dependabot.yml`). A merge publishes the site, as for any other change. A new major version of the `node` image also needs `node-version` in `.github/workflows/deploy.yml`.
+
+The weekly updates cover only the direct npm dependencies. For the exceptions below, run `pnpm audit` on the review date.
+
 ## Security exceptions
 
-`pnpm audit`, 2026-12-24. Both packages come in through `astro > svgo > css-select`. They run only at build time on files in this repository; they are not in `dist/` or in the runtime image. A fixed version needs `css-select` 7, and `svgo` 4.1.0 (the latest) requires `css-select` 6. No override is set.
+`pnpm audit`, 2026-12-25. Both packages come in through `astro > svgo > css-select`. They run only at build time on files in this repository; they are not in `dist/` or in the runtime image. A fixed version needs `css-select` 7, and `svgo` 4.1.0 (the latest) requires `css-select` 6. No override is set.
 
 | Package | Severity | Reason | Review date |
 |---|---|---|---|

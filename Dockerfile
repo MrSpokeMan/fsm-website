@@ -2,7 +2,7 @@
 
 # Pinned tags. Both images publish linux/amd64 and linux/arm64.
 # The tags are in the FROM lines, not in ARG, so that Dependabot can update them.
-FROM node:26.1.0-alpine AS build
+FROM node:26.15.1-alpine AS build
 ENV PNPM_HOME=/pnpm \
     PATH=/pnpm:$PATH \
     CI=true
@@ -16,7 +16,7 @@ COPY . .
 RUN pnpm build
 
 # Runtime: unprivileged nginx (runs as uid 101, listens on 8080).
-FROM nginxinc/nginx-unprivileged:1.29.4-alpine AS runtime
+FROM nginxinc/nginx-unprivileged:1.31.7-alpine AS runtime
 COPY --from=build /app/dist /usr/share/nginx/html
 COPY nginx.conf /etc/nginx/nginx.conf
 EXPOSE 8080

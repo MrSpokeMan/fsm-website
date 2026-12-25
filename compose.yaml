@@ -3,17 +3,11 @@ services:
     build: .
     # The server sets FSM_IMAGE to the GHCR image (docs/deploy.md). Locally it stays fsm-site:local.
     image: ${FSM_IMAGE:-fsm-site:local}
-    # Loopback only, for checks on the host. TSDProxy reaches the container through the proxy network.
+    # Loopback only, for checks on the host. cloudflared reaches the container through the proxy network.
     ports:
       - "127.0.0.1:8070:8080"
     networks:
       - proxy
-    # TSDProxy v1.4.7 label syntax (matches the running tsdproxy image).
-    labels:
-      tsdproxy.enable: "true"
-      tsdproxy.name: "fsm"
-      tsdproxy.container_port: "8080"
-      tsdproxy.funnel: "true"
     user: "101:101"
     restart: unless-stopped
     read_only: true

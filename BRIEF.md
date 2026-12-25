@@ -5,7 +5,7 @@ Source of truth for all work on this site. If the code and this file disagree, t
 ## Stack
 
 - Astro (static output), TypeScript strict, `three`. No React, no CMS, no scroll library unless native code cannot do the job.
-- pnpm. No git commands that write (no `git init`, no commits). Scaffold with git disabled.
+- pnpm. The git workflow is in `CLAUDE.md`.
 - Four real URLs: `/` and `/about` (English), `/pl/` and `/pl/about` (Polish). Page change uses native cross-document view transitions (`@view-transition { navigation: auto }`).
 - Self-host fonts. No request to a third-party host at runtime.
 - JS budget: 150 kB gzipped for each page, `three` included. Measure it. Report an overrun, do not hide it.
@@ -87,7 +87,7 @@ Swiss / International, editorial. Paper, ink, one blue. Light and dark theme.
 - Do not claim SOC 2 or GDPR compliance or certification.
 - Do not use pronouns for Filip or Sławomir.
 - Keep the letter "ł" in Sławomir. The font must have it.
-- No visible placeholder text. Missing facts go to the "To fill in" list in README.md.
+- No visible placeholder text. Missing facts go to a GitHub issue.
 - Contact is one value in `src/config.ts`: `contactHref = ''`. While it is empty, no contact call to action is in the HTML. The last scene then ends on its link only.
 
 ## Copy: home (`/`)
@@ -172,7 +172,7 @@ Project label: "Filip Mirski / Wybrane doświadczenie". Contact button: "Porozma
 
 ## Deploy target
 
-Docker on a Linux server, published with TSDProxy and Tailscale Funnel. Static files behind a small web server (host port 8070), with CSP and security headers. No `unsafe-inline` for scripts. Do not deploy.
+Docker on a Linux server, published at `https://fsmeng.eu` through a Cloudflare Tunnel. Static files behind a small web server (host port 8070), with CSP and security headers. No `unsafe-inline` for scripts. A merge to `main` deploys, see `docs/deploy.md`.
 
 ## Done means
 

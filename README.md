@@ -1,6 +1,6 @@
 # FSM Engineering Advisory Labs site
 
-Static site built with Astro. Two pages in two languages: `/` and `/about` (English), `/pl/` and `/pl/about` (Polish).
+Source of <https://fsmeng.eu>. Static site built with Astro. Two pages in two languages: `/` and `/about` (English), `/pl/` and `/pl/about` (Polish).
 
 ## Develop
 
@@ -48,18 +48,9 @@ Check the response headers:
 curl -sI http://127.0.0.1:8070/ | grep -iE 'content-security|cache-control|x-content|referrer|permissions'
 ```
 
-## Deploy on the server
+## Deploy
 
-See [docs/deploy.md](docs/deploy.md). If host port 8070 is in use, change only the left number in `ports` in `compose.yaml`.
-
-## Publish with TSDProxy
-
-The labels in `compose.yaml` publish the site as `https://fsm.<tailnet>.ts.net`. TSDProxy must run on the same host, in the Docker network `tsd-network`.
-
-- **`docker compose up` makes the site public**, because of `tsdproxy.funnel: "true"`. Set it to `"false"` (or remove it) to keep the site inside the tailnet.
-- The labels use the TSDProxy **v1** syntax (`tsdproxy.container_port`, `tsdproxy.funnel`), which is what the `almeidapaulopt/tsdproxy:latest` image on this host runs (1.4.7). The port in the label is the container port (8080), not the host port.
-- The tailnet policy must allow the `funnel` node attribute for the tag that TSDProxy uses.
-- HSTS is not set in this image. Set it at the final domain, where HTTPS ends.
+A merge to `main` publishes the site: GitHub Actions tests and builds an image, and the server pulls it. `main` accepts only pull requests with a green `checks` job. The pipeline, the server, the domain and the rollback are in [docs/deploy.md](docs/deploy.md).
 
 ## Security exceptions
 
@@ -70,10 +61,8 @@ The labels in `compose.yaml` publish the site as `https://fsm.<tailnet>.ts.net`.
 | domutils 3.2.2 (fixed in 4.1.0) | High: GHSA-42h4-gpjh-8xhf, GHSA-67qx-9g9r-35qr. Moderate: 4 more | No compatible release | 2027-01-23 |
 | css-what 7.0.0 (fixed in 8.1.0) | Moderate: 3 | No compatible release | 2027-03-24 |
 
-## To fill in
+## Planned work
 
-- Contact address or form for `contactHref`.
-- Facts about Sławomir Mirski: industries, type of projects, years.
-- Permission to publish the project descriptions (Filip Mirski's professional experience).
-- `og:image`.
-- Privacy notice, only if a contact form or analytics is added.
+See the [GitHub issues](https://github.com/MrSpokeMan/fsm-website/issues). Guide for coding agents: [CLAUDE.md](CLAUDE.md).
+
+Add a privacy notice only if a contact form or analytics is added.

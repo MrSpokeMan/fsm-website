@@ -6,7 +6,7 @@ Source of truth for all work on this site. If the code and this file disagree, t
 
 - Astro (static output), TypeScript strict, `three`. No React, no CMS, no scroll library unless native code cannot do the job.
 - pnpm. No git commands that write (no `git init`, no commits). Scaffold with git disabled.
-- Two real URLs: `/` and `/about`. Page change uses native cross-document view transitions (`@view-transition { navigation: auto }`).
+- Four real URLs: `/` and `/about` (English), `/pl/` and `/pl/about` (Polish). Page change uses native cross-document view transitions (`@view-transition { navigation: auto }`).
 - Self-host fonts. No request to a third-party host at runtime.
 - JS budget: 150 kB gzipped for each page, `three` included. Measure it. Report an overrun, do not hide it.
 
@@ -50,13 +50,33 @@ export function mountParticles(canvas: HTMLCanvasElement, formations: Formation[
 
 ## Visual direction
 
-Swiss / International, editorial. Light paper, black ink, one blue.
+Swiss / International, editorial. Paper, ink, one blue. Light and dark theme.
 
 - `--paper #f1f1ef`, `--ink #0a0a0a`, `--ink-soft #4a4a48`, `--accent #348bdb`, `--accent-deep #1f6bb5`, `--rule #cfcfca`.
 - `--accent` on paper is about 3:1. Use it only for large text and graphics. Small blue text uses `--accent-deep`.
-- One dark scene (ink background) on the home page for rhythm. The particles must stay visible there.
+- One inverted scene on the home page for rhythm: dark in the light theme, light in the dark theme. The particles must stay visible there.
 - Very large tight headings, hairline rules, a strict grid, asymmetry. No cards, no gradient blobs, no glass, no emoji, no icon set.
 - Logo: SVG redraw of the current logo. Keep the overlapping blue S with its gap. Text is "Engineering Advisory Labs" (capital A).
+
+## Theme
+
+- Two themes: `light` (palette above) and `dark`: `--paper #0a0a0a`, `--ink #f1f1ef`, `--ink-soft #b9b9b4`, `--rule #333331`, small blue text uses `--accent`.
+- The first visit follows the system setting. The header button overrides it. The choice is kept in `localStorage` and works on all pages. If storage is not available, the button still works for the current page.
+- `public/theme.js` is a small blocking script in `<head>`. It sets `data-theme` on `<html>` before the first paint: no flash of the wrong theme. It stays an external file, so the CSP does not change. Without JS the site is light and the button is hidden.
+- Colours in `tokens.css` are plain hex values. The particle module reads the raw custom properties, so `light-dark()` does not work there.
+- Logo, particles, lines, scene nav and `theme-color` all follow the theme. The S stays blue.
+- The button is a real `<button>` with a translated name and `aria-pressed`. Its glyph is drawn with CSS or inline SVG, without a `style` attribute.
+
+## Language
+
+- English is the default and keeps its URLs. Polish is under `/pl/`. No automatic redirect, no i18n library.
+- The header switch shows `PL / EN`. The other language is a real link with `lang` and `hreflang`. It opens the same page at the same scene. It works without JS (then it opens the top of the page).
+- Scene ids, formations, layouts and order are the same in both languages. A unit test compares them.
+- All visible text, titles, descriptions, `aria-label`s and internal links follow the language.
+- The company name, "Engineering Advisory Labs", the role "AI/ML Agentic Engineer" and product names stay in English.
+- Polish copy uses the present tense only: the past tense shows gender.
+- A Polish one-letter word (a, i, o, u, w, z) does not end a line. `src/content/typeset.ts` adds the non-breaking space; the copy does not contain it.
+- The public domain is `https://fsmeng.eu` (Astro `site`). Each page has a canonical URL, `og:url` and `hreflang` alternates `en`, `pl` and `x-default` (English). These URLs answer 200 without a redirect.
 
 ## Facts and limits
 
@@ -72,7 +92,7 @@ Swiss / International, editorial. Light paper, black ink, one blue.
 
 ## Copy: home (`/`)
 
-All copy lives in `src/content/home.ts` and `src/content/about.ts`.
+All copy lives in `src/content/`, in both languages.
 
 | # | id | Formation | Heading | Text |
 |---|----|-----------|---------|------|
@@ -105,6 +125,51 @@ Scenes 2 to 7 carry the label "Filip Mirski / Selected experience" and a counter
 
 If `contactHref` is set, scene 9 also shows the button "Start a conversation".
 
+## Copy: Polish home (`/pl/`)
+
+Title and description follow the English pattern. The description is the text of the first scene.
+
+| id | Nav | Heading | Text |
+|----|-----|---------|------|
+| `intro` | Wstęp | AI, które sprawdza się na produkcji. | Oprogramowanie i systemy agentowe AI, które działają niezawodnie także po wdrożeniu. |
+| `fsm` | FSM | (as in English) | Engineering Advisory Labs |
+| `agents` | Agenci | Agenci, którzy kończą zadanie. | Agenci korzystają z narzędzi, trzymają się jasnych reguł i przekazują ludziom prawdziwe wyjątki. Szukają odpowiedzi w Twoich danych. Sprawdzają dokumenty pod kątem reguł biznesowych. |
+| `software` | Oprogramowanie | Oprogramowanie wokół nich. | Backendy w Pythonie, aplikacje webowe, integracje i potoki danych. Agent jest tak dobry jak system, w którym działa. |
+| `advisory` | Doradztwo | Najpierw decyzja, potem budowa. | Doradztwo, projektowanie rozwiązań i strategia. Pomagamy wybrać to, co warto zbudować, zaplanować prace i poprowadzić je z Twoimi klientami i zespołami. |
+| `engineering` | Inżynieria | Podstawą jest inżynieria, nie demo. | List: Ewaluacja: testy scenariuszowe przed każdym wydaniem. / Obserwowalność: ślady i koszt każdego wywołania. / Bezpieczeństwo: guardrails, maskowanie danych osobowych, ochrona przed prompt injection. / Wdrożenie: system przetestowany od początku do końca. |
+| `people` | Zespół | Dwie osoby. Jeden odpowiedzialny zespół. | Filip Mirski buduje AI. Sławomir Mirski prowadzi stronę techniczną. Link: Poznaj zespół -> `/pl/about` |
+
+Contact (only with `contactHref`): "Napisz, co dziś działa wolno, wymaga ręcznej pracy albo nie budzi zaufania." and the button "Porozmawiajmy".
+
+## Copy: Polish about (`/pl/about`)
+
+| id | Nav | Heading | Text |
+|----|-----|---------|------|
+| `about` | O nas | Ludzie, którzy tworzą FSM. | Inżynieria agentowego AI i kierownictwo techniczne w jednym zespole. |
+| `filip` | Filip Mirski | Filip Mirski | Role: AI/ML Agentic Engineer. Text: Projektuje i buduje agentów LLM, systemy wyszukiwania oraz ewaluację, która pilnuje ich rzetelności. Dalej: wybrane doświadczenie zawodowe. |
+| `processes` | Akceptacje i onboarding | Agenci do akceptacji i onboardingu | Agenci z narzędziami działają na jawnej maszynie stanów, z ponowieniami, politykami i pełnym śladem audytowym. Do człowieka trafiają tylko prawdziwe wyjątki. Tags: as in English |
+| `documents` | Dokumenty | Dokumenty odczytane i sprawdzone | OCR i ekstrakcja strukturalna zamieniają skany w zweryfikowane dane. Reguły biznesowe wskazują, co wymaga sprawdzenia. Tags: as in English |
+| `search` | Wyszukiwanie i czat | Wyszukiwanie i czat, które podają źródła | Wyszukiwanie hybrydowe z rerankingiem w treściach, które stale się zmieniają. Każda odpowiedź pokazuje, skąd pochodzi. Tags: pgvector, Milvus, Rerankery, Next.js |
+| `llmops` | Zmiany promptów | Zmiany promptów, które można zmierzyć | Wersjonowane prompty, śledzenie wywołań, limity kosztów i bramki ewaluacyjne. Testy statystyczne zamiast wrażeń. Tags: as in English |
+| `voice` | Asystent głosowy | Asystent, z którym można porozmawiać | Agent konwersacyjny z obsługą mowy, lokalną transkrypcją oraz zabezpieczeniami wejścia i wyjścia. Tags: Rozpoznawanie mowy, Agenci LLM, Audio ML |
+| `knowledge` | Wiedza | Rozproszone teksty, jedno miejsce na pytania | Potoki zbierają i porządkują dokumenty w niespójnych formatach, a potem pozwalają przeszukiwać je według znaczenia. Tags: BeautifulSoup, Potoki LLM, Bazy wektorowe, FastAPI |
+| `slawomir` | Sławomir Mirski | Sławomir Mirski | Role: Dyrektor techniczny, konstruktor. Text: Wnosi doświadczenie w prowadzeniu firmy i pracy z klientami. W FSM prowadzi doradztwo, projektowanie rozwiązań i strategię. |
+| `next` | Dalej | Inżynieria i rozsądek, razem. | Link: Zobacz, co robimy -> `/pl/#agents` |
+
+Project label: "Filip Mirski / Wybrane doświadczenie". Contact button: "Porozmawiajmy". Page title: "O nas | FSM Engineering Advisory Labs".
+
+## Copy: interface
+
+| English | Polish |
+|---------|--------|
+| Home / About (header) | Start / O nas |
+| Skip to content | Przejdź do treści |
+| Main (nav name) | Główna |
+| Scenes (nav name) | Sceny |
+| FSM Engineering Advisory Labs, home | FSM Engineering Advisory Labs, strona główna |
+| Dark theme (button name) | Ciemny motyw |
+| Language (group name) | Język |
+
 ## Deploy target
 
 Docker on a Linux server, published with TSDProxy and Tailscale Funnel. Static files behind a small web server (host port 8070), with CSP and security headers. No `unsafe-inline` for scripts. Do not deploy.
@@ -112,5 +177,6 @@ Docker on a Linux server, published with TSDProxy and Tailscale Funnel. Static f
 ## Done means
 
 - `pnpm build` and `pnpm astro check` pass.
+- All pages are checked in both themes and both languages.
 - Playwright tests pass: scenes change with scroll, nav and hash links work, no overflow at 320, 375, 768, 1024, 1440 and 844x390, reduced motion and no-JS show all content, no console errors, axe finds no violations.
 - Screenshots of all scenes were looked at, not only produced.

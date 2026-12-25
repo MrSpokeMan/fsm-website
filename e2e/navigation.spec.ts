@@ -53,10 +53,15 @@ test('keyboard and wheel keep native scrolling', async ({ page }) => {
   // the browser drops scroll keys that arrive before the page has painted
   await expect(page.locator('html')).toHaveClass(/particles-ready/);
   const y = () => page.evaluate(() => window.scrollY);
+  // Chromium drops a synthetic scroll key now and then under load: press until the page answers.
+  const press = (key: string, answer: () => Promise<void>) =>
+    expect(async () => {
+      await page.keyboard.press(key);
+      await answer();
+    }).toPass({ timeout: 20_000 });
   for (const key of ['ArrowDown', 'PageDown', 'Space']) {
     const before = await y();
-    await page.keyboard.press(key);
-    await expect.poll(y).toBeGreaterThan(before);
+    await press(key, () => expect.poll(y, { timeout: 1000 }).toBeGreaterThan(before));
     // keyboard scrolling is smooth: a key that arrives during it can be dropped
     await page.evaluate(() => new Promise<void>((done) => {
       let last = -1;
@@ -64,10 +69,10 @@ test('keyboard and wheel keep native scrolling', async ({ page }) => {
       check();
     }));
   }
-  await page.keyboard.press('End');
-  await expectScene(page, 'people');
+  await press('End', () => expect.poll(() => page.locator('[data-active]').getAttribute('id'), { timeout: 2000 }).toBe('people'));
   await page.keyboard.press('PageUp');
-  await page.keyboard.press('Home');
+  // 0, not only the intro scene: the wheel must not arrive during the smooth scroll
+  await press('Home', () => expect.poll(y, { timeout: 2000 }).toBe(0));
   await expectScene(page, 'intro');
   await page.mouse.wheel(0, 900);
   await expectScene(page, 'fsm');

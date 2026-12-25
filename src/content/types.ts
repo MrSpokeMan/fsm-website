@@ -1,4 +1,5 @@
 import type { Formation } from '../lib/particles';
+import type { Lang } from './ui';
 
 export interface Scene {
   id: string;
@@ -9,7 +10,8 @@ export interface Scene {
   nav: string;
   /** Wide screens: side the text takes. `hero` and `center` sit low, under the formation. */
   layout: 'hero' | 'center' | 'left' | 'right';
-  tone?: 'dark';
+  /** The other theme's palette. */
+  tone?: 'invert';
   hiddenHeading?: boolean;
   label?: string;
   counter?: string;
@@ -22,6 +24,8 @@ export interface Scene {
 }
 
 export interface Page {
+  lang: Lang;
+  key: 'home' | 'about';
   title: string;
   description: string;
   scenes: Scene[];

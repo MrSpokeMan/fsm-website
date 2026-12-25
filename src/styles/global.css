@@ -11,7 +11,7 @@ body {
 }
 
 a { color: inherit; text-underline-offset: 0.3em; text-decoration-thickness: 1px; }
-a:focus-visible { outline: 2px solid var(--accent-text); outline-offset: 3px; }
+:is(a, button):focus-visible { outline: 2px solid var(--accent-text); outline-offset: 3px; }
 ul, ol { list-style: none; }
 
 .visually-hidden, .scene-nav__label {
@@ -22,20 +22,40 @@ ul, ol { list-style: none; }
 .skip-link:not(:focus) { transform: translateY(-200%); }
 
 .site-header {
-  display: flex; align-items: center; justify-content: space-between; gap: 1rem;
+  display: flex; align-items: center; justify-content: space-between; gap: clamp(0.5rem, 3vw, 1rem);
   flex-wrap: wrap; min-height: var(--header); padding-inline: var(--gutter);
   view-transition-name: site-header;
 }
 .brand { display: flex; align-items: center; min-height: 2.75rem; }
 .brand svg { width: auto; height: 1.75rem; }
-.site-header nav { display: flex; gap: clamp(0.5rem, 2vw, 1.5rem); }
-.site-header nav a {
+.site-header__tools, .site-header nav, .lang { display: flex; align-items: center; }
+/* wraps only with a large default font on a small screen: that is the stacked page */
+.site-header__tools { flex-wrap: wrap; }
+.site-header__tools, .site-header nav { gap: clamp(0.375rem, 2vw, 1.5rem); }
+.site-header nav a, .lang__item {
   display: flex; align-items: center; min-height: 2.75rem; padding-inline: 0.25rem;
   font-size: var(--text-small); font-weight: 600; text-decoration: none;
   background: linear-gradient(currentColor 0 0) no-repeat left calc(100% - 0.5rem) / 0 2px;
   transition: background-size 0.3s var(--ease-out);
 }
-.site-header nav a:hover, .site-header nav a[aria-current='page'] { background-size: 100% 2px; }
+.site-header nav a:hover, .site-header nav a[aria-current='page'],
+.lang a:hover, .lang [aria-current] { background-size: 100% 2px; }
+.lang { font-size: var(--text-small); gap: 0.125rem; }
+.lang a { color: var(--ink-soft); }
+
+.theme {
+  display: flex; align-items: center; justify-content: center; width: 2rem; height: 2.75rem;
+  border: 0; background: none; color: inherit; cursor: pointer;
+}
+/* a half filled disc; it turns over in the dark theme */
+.theme::before {
+  content: ''; width: 1.125rem; height: 1.125rem; border: 2px solid; border-radius: 50%;
+  background: linear-gradient(90deg, transparent 50%, currentColor 50%);
+  transition: transform 0.3s var(--ease-out);
+}
+[data-theme='dark'] .theme::before { transform: rotate(180deg); }
+/* no scripting, or theme.js did not load: the button would do nothing */
+html:not([data-theme]) .theme { display: none; }
 
 .scene-nav { display: none; }
 

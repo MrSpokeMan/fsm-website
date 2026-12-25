@@ -1,18 +1,30 @@
 ---
 import markRaw from '../assets/mark.svg?raw';
-import { siteName } from '../config';
+import { paths, ui, type Lang } from '../content/ui';
+import type { Page } from '../content/types';
 
+interface Props { lang: Lang; current: Page['key'] }
+const { lang, current } = Astro.props;
+const t = ui[lang];
 const mark = markRaw.replace(/ id="[^"]*"/g, '').replace('<svg', '<svg aria-hidden="true" focusable="false"');
-const links = [
-  { href: '/', label: 'Home' },
-  { href: '/about', label: 'About' },
-];
-const path = Astro.url.pathname.replace(/\/$/, '') || '/';
 ---
 
 <header class="site-header">
-  <a class="brand" href="/" aria-label={`${siteName}, home`}><Fragment set:html={mark} /></a>
-  <nav aria-label="Main">
-    {links.map(({ href, label }) => <a href={href} aria-current={path === href ? 'page' : undefined}>{label}</a>)}
-  </nav>
+  <a class="brand" href={paths[lang].home} aria-label={t.brand}><Fragment set:html={mark} /></a>
+  <div class="site-header__tools">
+    <nav aria-label={t.main}>
+      {(['home', 'about'] as const).map((key) => <a href={paths[lang][key]} aria-current={key === current ? 'page' : undefined}>{t[key]}</a>)}
+    </nav>
+    <div class="lang" role="group" aria-label={t.language}>
+      {(['pl', 'en'] as const).map((code, i) => (
+        <>
+          {i > 0 && <span aria-hidden="true">/</span>}
+          {code === lang
+            ? <span class="lang__item" aria-current="true">{code.toUpperCase()}</span>
+            : <a class="lang__item" href={paths[code][current]} lang={code} hreflang={code} data-lang-link>{code.toUpperCase()}</a>}
+        </>
+      ))}
+    </div>
+    <button class="theme" type="button" aria-label={t.theme} aria-pressed="false" data-theme-toggle></button>
+  </div>
 </header>

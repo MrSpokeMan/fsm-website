@@ -2,7 +2,7 @@ import { expect } from '@playwright/test';
 import { expectScene, test } from './helpers';
 
 test('the CSP allows exactly the inline style, and nothing else inline', async ({ request }) => {
-  for (const path of ['/', '/about']) {
+  for (const path of ['/', '/about', '/pl/', '/pl/about']) {
     const response = await request.get(path);
     const csp = response.headers()['content-security-policy']!;
     const html = await response.text();
@@ -38,5 +38,21 @@ test('a page change uses a view transition, also right after load', async ({ pag
     await page.getByRole('link', { name: 'See what we do' }).click();
     await expectScene(page, 'agents');
     await expect(page.locator('html')).toHaveAttribute('data-transition', 'true');
+  }
+});
+
+test('each page names its own public URL and both languages, and these URLs do not redirect', async ({ request }) => {
+  const site = 'https://fsmeng.eu';
+  for (const [path, en, pl] of [
+    ['/', '/', '/pl/'], ['/pl/', '/', '/pl/'], ['/about', '/about', '/pl/about'], ['/pl/about', '/about', '/pl/about'],
+  ] as const) {
+    const response = await request.get(path, { maxRedirects: 0 });
+    expect(response.status(), path).toBe(200);
+    const html = await response.text();
+    expect(html).toContain(`<link rel="canonical" href="${site}${path}">`);
+    expect(html).toContain(`<meta property="og:url" content="${site}${path}">`);
+    for (const [lang, target] of [['en', en], ['pl', pl], ['x-default', en]] as const) {
+      expect(html).toContain(`<link rel="alternate" hreflang="${lang}" href="${site}${target}">`);
+    }
   }
 });

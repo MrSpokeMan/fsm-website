@@ -1,12 +1,58 @@
-:root {
+/*
+ * Two palettes, plain hex: particles.ts reads the raw custom properties, so no light-dark().
+ * theme.js sets `data-theme` on <html>. A scene with tone `invert` takes the other palette.
+ */
+:root,
+html:not(.enhanced)[data-theme='dark'] [data-scene][data-tone='invert'] {
+  color-scheme: light;
   --paper: #f1f1ef;
   --ink: #0a0a0a;
   --ink-soft: #4a4a48;
-  --accent: #348bdb;
-  --accent-deep: #1f6bb5;
   --rule: #cfcfca;
   /* Small blue text. */
   --accent-text: var(--accent-deep);
+}
+
+[data-theme='dark'],
+html:not(.enhanced) [data-scene][data-tone='invert'] {
+  color-scheme: dark;
+  --paper: #0a0a0a;
+  --ink: #f1f1ef;
+  --ink-soft: #b9b9b4;
+  --rule: #333331;
+  --accent-text: var(--accent);
+}
+
+/*
+ * Enhanced mode: the scene and the whole page invert together. A browser without :has() cannot
+ * invert the page, so the scene keeps the page theme there. Apart from the lists above, because such a
+ * browser drops a full selector list; @supports keeps the minifier from joining them again.
+ */
+@supports selector(:has(*)) {
+  html.enhanced[data-theme='dark']:has([data-scene][data-active][data-tone='invert']),
+  html.enhanced[data-theme='dark'] [data-scene][data-tone='invert'] {
+    color-scheme: light;
+    --paper: #f1f1ef;
+    --ink: #0a0a0a;
+    --ink-soft: #4a4a48;
+    --rule: #cfcfca;
+    --accent-text: var(--accent-deep);
+  }
+
+  html.enhanced:has([data-scene][data-active][data-tone='invert']),
+  html.enhanced [data-scene][data-tone='invert'] {
+    color-scheme: dark;
+    --paper: #0a0a0a;
+    --ink: #f1f1ef;
+    --ink-soft: #b9b9b4;
+    --rule: #333331;
+    --accent-text: var(--accent);
+  }
+}
+
+:root {
+  --accent: #348bdb;
+  --accent-deep: #1f6bb5;
 
   --font: 'Archivo Variable', 'Helvetica Neue', Arial, sans-serif;
   --text-small: 0.875rem;
@@ -18,14 +64,4 @@
   --header: 4rem;
   --space-section: clamp(3.5rem, 2rem + 6vw, 8rem);
   --ease-out: cubic-bezier(0.16, 1, 0.3, 1);
-}
-
-/* The dark scene: re-point the tokens. */
-[data-scene][data-tone='dark'],
-html.enhanced:has([data-scene][data-active][data-tone='dark']) {
-  --paper: #0a0a0a;
-  --ink: #f1f1ef;
-  --ink-soft: #b9b9b4;
-  --rule: #333331;
-  --accent-text: var(--accent);
 }

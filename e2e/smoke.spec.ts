@@ -1,5 +1,5 @@
 import { expect } from '@playwright/test';
-import { expectScene, pages, scrollToScene, test } from './helpers';
+import { expectScene, headerWraps, pages, scrollToScene, test } from './helpers';
 
 for (const { path, scenes } of pages) {
   test(`${path}: scroll changes the scene`, async ({ page }) => {
@@ -10,6 +10,15 @@ for (const { path, scenes } of pages) {
       await expectScene(page, scene.id);
       await expect(page.locator(`#${scene.id} h1, #${scene.id} h2`)).toBeAttached();
     }
+  });
+
+  // here, so that Firefox and WebKit measure their own text too
+  test(`${path}: the header is one row at 320 px`, async ({ page }) => {
+    await page.setViewportSize({ width: 320, height: 568 });
+    await page.goto(path);
+    await expect(page.locator('html')).toHaveClass(/enhanced/);
+    await page.evaluate(() => document.fonts.ready);
+    expect(await headerWraps(page)).toBe(false);
   });
 }
 

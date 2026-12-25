@@ -12,7 +12,8 @@ start() { FSM_IMAGE=$1 docker compose up -d --no-build --wait --wait-timeout 120
 
 docker compose pull --quiet
 image=$(docker compose config --images)
-new=$(image_id "$image")
+# Not image_id: an empty ID would be equal to a missing FAILED tag.
+new=$(docker image inspect --format '{{.Id}}' "$image")
 good=$(image_id "$GOOD")
 
 if [ -n "$good" ] && [ "$new" = "$(image_id "$FAILED")" ]; then

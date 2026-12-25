@@ -60,6 +60,17 @@ publish v1 "$SERVE"
 deploy || fail "v1 must deploy"
 expect_live v1 "a healthy image is live"
 
+# A docker that cannot read the ID of the new image.
+mkdir "$dir/bin"
+cat > "$dir/bin/docker" <<SH
+#!/bin/sh
+case "\$*" in "image inspect "*" $image") exit 1 ;; esac
+exec "$(command -v docker)" "\$@"
+SH
+chmod +x "$dir/bin/docker"
+if (PATH="$dir/bin:$PATH"; deploy); then fail "an unreadable image ID must fail"; fi
+expect_live v1 "an unreadable image ID stops the run"
+
 publish bad1 '["false"]'
 if deploy; then fail "a rollback must exit with an error"; fi
 expect_live v1 "an image that exits is rolled back"

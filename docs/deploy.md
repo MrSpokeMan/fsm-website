@@ -90,12 +90,14 @@ You do not need a server user for the deploy (systemd runs it as root).
 - The zone has a wildcard DNS record and a wildcard Redirect Rule for private services of the owner. They are not part of this site. A new public subdomain needs an exception there, or the rule takes its traffic.
 - Always Use HTTPS is on. Keep Rocket Loader, Email Address Obfuscation and Web Analytics off: they inject scripts that the CSP blocks. Keep Bot Fight Mode off: it can block the `deploy` job, which reads `/version.txt`.
 - **Do not add TSDProxy labels to this service.** Each deploy replaces the container, and a proxy that keeps the old container IP can then point to the wrong container.
-- HSTS is not set. Set it in Cloudflare, not in nginx.
+- HSTS is on since 2026-12-25, with a `max-age` of 30 days. It is set in Cloudflare (SSL/TLS, Edge Certificates), not in nginx. Browsers remember it, so do not switch off HTTPS or the Cloudflare proxy. Keep `includeSubDomains` and `preload` off: the private services use subdomains.
+- DNSSEC is on since 2026-12-25. Cloudflare signs the zone, and Porkbun has the key (Registry DNSSEC). Before a change of the name servers, remove the record at Porkbun and wait until `dig DS fsmeng.eu` is empty and the old TTL is over. Only then switch off DNSSEC in Cloudflare. The other order takes the domain offline.
 
 | Symptom | Check |
 |---|---|
 | 502 | Is `fsm-web-1` healthy? Does the service URL have this name and port 8080? |
 | 530 | Is `cloudflared` running? Does the DNS record of `fsmeng.eu` point to the tunnel? |
+| `SERVFAIL` in `dig fsmeng.eu @1.1.1.1` | DNSSEC. Compare the DS record (`dig DS fsmeng.eu`) with the values in Cloudflare. If they differ, remove the record at Porkbun. |
 | Works on mobile data, not at home | The router keeps old DNS data. Compare `dig fsmeng.eu` with `dig fsmeng.eu @1.1.1.1`. |
 
 ## Daily use

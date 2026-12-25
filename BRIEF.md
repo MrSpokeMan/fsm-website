@@ -57,6 +57,7 @@ Swiss / International, editorial. Paper, ink, one blue. Light and dark theme.
 - One inverted scene on the home page for rhythm: dark in the light theme, light in the dark theme. The particles must stay visible there.
 - Very large tight headings, hairline rules, a strict grid, asymmetry. No cards, no gradient blobs, no glass, no emoji, no icon set.
 - Logo: SVG redraw of the current logo. Keep the overlapping blue S with its gap. Text is "Engineering Advisory Labs" (capital A).
+- Social preview: `public/og.png`, 1200x630, light palette, the mark and "Engineering Advisory Labs". No other text: one file serves both languages.
 
 ## Theme
 

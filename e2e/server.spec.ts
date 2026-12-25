@@ -56,3 +56,21 @@ test('each page names its own public URL and both languages, and these URLs do n
     }
   }
 });
+
+test('each page has a social preview image with an absolute URL and the declared size', async ({ request }) => {
+  for (const path of ['/', '/about', '/pl/', '/pl/about']) {
+    const html = await (await request.get(path)).text();
+    const meta = (name: string) => html.match(new RegExp(`<meta (?:property|name)="${name}" content="([^"]*)">`))?.[1];
+    expect(meta('twitter:card'), path).toBe('summary_large_image');
+    expect(meta('og:image:alt'), path).toBe('FSM Engineering Advisory Labs');
+    const url = new URL(meta('og:image')!);
+    expect(url.origin, path).toBe('https://fsmeng.eu');
+    // the same file from the image under test, not from the public site
+    const image = await request.get(url.pathname);
+    expect(image.status()).toBe(200);
+    expect(image.headers()['content-type']).toBe('image/png');
+    // a PNG keeps its width and height at bytes 16 and 20
+    const png = await image.body();
+    expect([png.readUInt32BE(16), png.readUInt32BE(20)].map(String)).toEqual([meta('og:image:width'), meta('og:image:height')]);
+  }
+});

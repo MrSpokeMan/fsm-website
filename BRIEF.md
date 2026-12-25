@@ -89,7 +89,7 @@ Swiss / International, editorial. Paper, ink, one blue. Light and dark theme.
 - Do not use pronouns for Filip or Sławomir.
 - Keep the letter "ł" in Sławomir. The font must have it.
 - No visible placeholder text. Missing facts go to a GitHub issue.
-- Contact is one value in `src/config.ts`: `contactHref = ''`. While it is empty, no contact call to action is in the HTML. The last scene then ends on its link only.
+- Contact is one value in `src/config.ts`: `contactHref = 'mailto:contacts@fsmeng.eu'`. If it is empty, no contact call to action is in the HTML. The last scene then ends on its link only.
 
 ## Copy: home (`/`)
 

@@ -41,7 +41,8 @@
 .scene__link { color: var(--accent-text); }
 .scene__link span { transition: transform 0.3s var(--ease-out); }
 .scene__link:hover span { transform: translateX(0.3em); }
-.button { padding-inline: 1.25rem; background: var(--ink); color: var(--paper); text-decoration: none; }
+/* the vw cap and the wrap: the button must not be wider than a small screen with a large default font */
+.button { padding-inline: min(1.25rem, 6.25vw); overflow-wrap: anywhere; background: var(--ink); color: var(--paper); text-decoration: none; }
 .button:hover { background: var(--accent-deep); color: #fff; }
 .button:active { transform: translateY(1px); }
 

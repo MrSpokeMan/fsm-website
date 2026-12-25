@@ -20,7 +20,7 @@ const en = {
 };
 
 const pl = typeset<typeof en>({
-  home: 'Start',
+  home: 'Strona główna',
   about: 'O nas',
   skip: 'Przejdź do treści',
   main: 'Główna',

@@ -212,7 +212,7 @@ window.addEventListener(
       followStacked();
       return;
     }
-    if (stageSize() !== size) return; // the resize handler restores the position
+    if (stageSize() !== size) return; // the resize observer restores the position
     progress = clamp(-track.getBoundingClientRect().top / stage.offsetHeight, 0, last);
     const next = Math.round(progress);
     if (next !== index) show(next);
@@ -222,12 +222,13 @@ window.addEventListener(
 );
 
 // The stage is 100svh: a mobile address bar does not change its size, so progress does not move.
-window.addEventListener('resize', () => {
+// An observer, not `resize`: the size can also settle after the start, and scrolling waits for this.
+new ResizeObserver(() => {
   if (!enhanced || !wantsEnhanced() || stageSize() === size) return;
   size = stageSize();
   scrollToProgress(progress);
   place();
-});
+}).observe(stage);
 
 modeChanges.addEventListener('change', (event) => (event.matches ? enter() : leave()));
 

@@ -99,7 +99,7 @@ async function picture(page: Page) {
       const moved = difference(last, next);
       last = next;
       return moved;
-    }, { intervals: [400] })
+    }, { intervals: [400], timeout: 20_000 }) // software rendering on a CI runner is slow
     .toBeLessThan(STILL);
   await text.evaluateAll((all) => all.forEach((el) => (el.style.opacity = '')));
   return last;
@@ -107,8 +107,8 @@ async function picture(page: Page) {
 
 /** Mean difference of two maps, in grey levels. */
 const difference = (a: number[], b: number[]) => a.reduce((sum, v, i) => sum + Math.abs(v - b[i]!), 0) / a.length;
-/** Idle movement stays below this; another shape is far above it. */
-const STILL = 0.6;
+/** Idle movement stays below this, also at a low frame rate (0.64 on a CI runner); another shape is far above it. */
+const STILL = 1;
 const OTHER = 2;
 
 test('progress changes the drawing', async ({ page }) => {

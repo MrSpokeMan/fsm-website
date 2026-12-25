@@ -162,7 +162,7 @@ Project label: "Filip Mirski / Wybrane doświadczenie". Contact button: "Porozma
 
 | English | Polish |
 |---------|--------|
-| Home / About (header) | Start / O nas |
+| Home (header: a house glyph, this is its name) / About | Strona główna / O nas |
 | Skip to content | Przejdź do treści |
 | Main (nav name) | Główna |
 | Scenes (nav name) | Sceny |

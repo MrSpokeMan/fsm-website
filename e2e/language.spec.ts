@@ -30,14 +30,16 @@ test('the language link keeps the scene on the stacked page', async ({ page }) =
   await page.goto('/about');
   await page.locator('#search').evaluate((el) => el.scrollIntoView());
   await expectTarget(page, 'PL', '/pl/about#search');
-  await link(page, 'PL').click();
+  // not click(): the header is at the page top there, so Playwright would scroll up first and change the scene
+  await link(page, 'PL').evaluate((a: HTMLAnchorElement) => a.click());
+  await expect(page).toHaveURL(/\/pl\/about#search$/);
   await expect(page.locator('#search h2')).toBeInViewport();
   // a landing on a hash sets the link before any scroll
   await expectTarget(page, 'EN', '/about#search');
 });
 
 for (const [path, other, title, nav] of [
-  ['/pl/', '/', 'FSM Engineering Advisory Labs', 'Start'],
+  ['/pl/', '/', 'FSM Engineering Advisory Labs', 'Strona główna'],
   ['/pl/about', '/about', 'O nas | FSM Engineering Advisory Labs', 'O nas'],
 ] as const) {
   test(`${path}: names, links and the current page are Polish`, async ({ page }) => {
@@ -46,8 +48,9 @@ for (const [path, other, title, nav] of [
     await expect(page).toHaveTitle(title);
     await expect(page.locator('meta[name="description"]')).toHaveAttribute('content', await page.locator('[data-scene] .scene__text').first().innerText());
     const main = page.getByRole('navigation', { name: 'Główna' });
-    await expect(main.locator('a')).toHaveText(['Start', 'O nas']);
-    await expect(main.locator('[aria-current="page"]')).toHaveText(nav);
+    await expect(main.getByRole('link', { name: 'Strona główna' })).toBeVisible();
+    await expect(main.getByRole('link', { name: 'O nas' })).toBeVisible();
+    await expect(main.locator('[aria-current="page"]')).toHaveAccessibleName(nav);
     await expect(page.getByRole('navigation', { name: 'Sceny' })).toBeVisible();
     await expect(page.getByRole('link', { name: 'Przejdź do treści' })).toBeAttached();
     await expect(page.getByRole('link', { name: 'FSM Engineering Advisory Labs, strona główna' })).toHaveAttribute('href', '/pl/');

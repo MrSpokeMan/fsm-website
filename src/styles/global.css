@@ -43,6 +43,8 @@ ul, ol { list-style: none; }
 .lang { font-size: var(--text-small); gap: 0.125rem; }
 .lang a { color: var(--ink-soft); }
 
+.home { width: 1.125rem; height: 1.125rem; fill: none; stroke: currentColor; stroke-width: 2; stroke-linejoin: round; stroke-linecap: round; }
+
 .theme {
   display: flex; align-items: center; justify-content: center; width: 2rem; height: 2.75rem;
   border: 0; background: none; color: inherit; cursor: pointer;

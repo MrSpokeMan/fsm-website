@@ -111,3 +111,12 @@ for (const { path, scenes } of pages) {
     });
   }
 }
+
+test('a stage size that changes without a window resize does not stop the scenes', async ({ page }) => {
+  await page.goto('/');
+  await expectScene(page, 'intro');
+  await page.locator('[data-stage]').evaluate((stage) => (stage.style.height = '600px'));
+  await page.evaluate(() => new Promise((done) => requestAnimationFrame(() => requestAnimationFrame(done))));
+  await scrollToScene(page, 3);
+  await expectScene(page, 'software');
+});

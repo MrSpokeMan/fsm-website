@@ -13,7 +13,10 @@ const mark = markRaw.replace(/ id="[^"]*"/g, '').replace('<svg', '<svg aria-hidd
   <a class="brand" href={paths[lang].home} aria-label={t.brand}><Fragment set:html={mark} /></a>
   <div class="site-header__tools">
     <nav aria-label={t.main}>
-      {(['home', 'about'] as const).map((key) => <a href={paths[lang][key]} aria-current={key === current ? 'page' : undefined}>{t[key]}</a>)}
+      <a href={paths[lang].home} aria-label={t.home} aria-current={current === 'home' ? 'page' : undefined}>
+        <svg class="home" viewBox="0 0 18 18" aria-hidden="true" focusable="false"><path d="M1.5 8.5 9 2l7.5 6.5M3.5 7v9h11V7" /></svg>
+      </a>
+      <a href={paths[lang].about} aria-current={current === 'about' ? 'page' : undefined}>{t.about}</a>
     </nav>
     <div class="lang" role="group" aria-label={t.language}>
       {(['pl', 'en'] as const).map((code, i) => (

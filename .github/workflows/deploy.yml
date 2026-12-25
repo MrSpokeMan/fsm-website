@@ -1,0 +1,78 @@
+name: CI and deploy
+
+# Pull-based deploy: this workflow only publishes an image to GHCR. The server polls for it.
+# Nothing here holds a server credential. See docs/deploy.md.
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+# One run per ref, so deploys do not overlap. A manual re-run of an old run still publishes the old commit.
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+jobs:
+  checks:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 26 # same major as the Dockerfile
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm check
+      - run: pnpm test:unit
+      - run: pnpm exec playwright install --with-deps chromium firefox webkit
+      - run: pnpm test:e2e
+
+  deploy:
+    needs: checks
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+    # ubuntu-24.04 for an x86_64 server, ubuntu-24.04-arm for an arm64 server.
+    runs-on: ${{ vars.DEPLOY_RUNNER }}
+    timeout-minutes: 20
+    permissions:
+      contents: read
+      packages: write
+    env:
+      IMAGE: ghcr.io/mrspokeman/fsm-website
+      SITE_URL: ${{ vars.SITE_URL }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Require SITE_URL
+        run: |
+          [ -n "$SITE_URL" ] || { echo "::error::Set the repository variable SITE_URL"; exit 1; }
+      - name: Build image
+        run: |
+          echo "$GITHUB_SHA" > public/version.txt
+          docker build \
+            --label "org.opencontainers.image.source=$GITHUB_SERVER_URL/$GITHUB_REPOSITORY" \
+            --label "org.opencontainers.image.revision=$GITHUB_SHA" \
+            -t "$IMAGE:sha-$GITHUB_SHA" -t "$IMAGE:main" .
+      - name: Push image
+        env:
+          GHCR_TOKEN: ${{ github.token }}
+        run: |
+          printf '%s' "$GHCR_TOKEN" | docker login ghcr.io -u "$GITHUB_ACTOR" --password-stdin
+          docker push "$IMAGE:sha-$GITHUB_SHA"
+          docker push "$IMAGE:main"
+      - name: Wait until the public site serves this commit
+        run: |
+          for _ in $(seq 1 36); do
+            live=$(curl -fsS --max-time 10 "${SITE_URL%/}/version.txt" || true)
+            if [ "$live" = "$GITHUB_SHA" ]; then echo "Live: $GITHUB_SHA"; exit 0; fi
+            sleep 10
+          done
+          echo "::error::The site did not serve $GITHUB_SHA in time. See docs/deploy.md, Troubleshooting."
+          exit 1

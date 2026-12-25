@@ -10,7 +10,7 @@ const copy: Record<string, Record<string, string[]>> = {
     software: ['The software around them.', 'Python backends, web applications, integrations and data pipelines. An agent is only as good as the system it runs in.'],
     advisory: ['Decide before you build.', 'Consulting, solution design and strategy. We help you choose what is worth building, plan it, and run the work with your clients and teams.'],
     engineering: ['Built on engineering, not demos.', 'Evaluation: scenario tests before each release.', 'Observability: traces and cost for each call.', 'Security: guardrails, PII masking, prompt-injection defence.', 'Delivery: tested end to end.'],
-    people: ['Two people. One accountable team.', 'Filip Mirski builds the AI. Sławomir Mirski leads the technical direction.', 'Meet the team'],
+    people: ['Two people. One accountable team.', 'Filip Mirski builds the AI. Sławomir Mirski leads the technical direction.', 'Meet the team', 'Tell us what is slow, manual or untrustworthy today.', 'Start a conversation'],
   },
   '/about': {
     about: ['The people behind FSM.', 'Agentic AI engineering and technical leadership in one team.'],
@@ -22,7 +22,7 @@ const copy: Record<string, Record<string, string[]>> = {
     voice: ['5 / 6', 'An assistant you can talk to', 'A conversational agent with speech input, local speech-to-text, and guards on input and output.', 'Speech-to-text', 'LLM agents', 'Audio ML'],
     knowledge: ['6 / 6', 'Scattered texts, one place to ask', 'Pipelines collect and structure documents in inconsistent formats, then make them searchable by meaning.', 'BeautifulSoup', 'LLM pipelines', 'Vector stores', 'FastAPI'],
     slawomir: ['Sławomir Mirski', 'Technical Director, Design Engineer', 'Brings experience in running a business and working with clients. Leads consulting, solution design and strategy at FSM.'],
-    next: ['Engineering and judgement, together.', 'See what we do'],
+    next: ['Engineering and judgement, together.', 'See what we do', 'Start a conversation'],
   },
   '/pl/': {
     intro: ['AI, które sprawdza się na produkcji.', 'Oprogramowanie i systemy agentowe AI, które działają niezawodnie także po wdrożeniu.'],
@@ -31,7 +31,7 @@ const copy: Record<string, Record<string, string[]>> = {
     software: ['Oprogramowanie wokół nich.', 'Backendy w Pythonie, aplikacje webowe, integracje i potoki danych. Agent jest tak dobry jak system, w którym działa.'],
     advisory: ['Najpierw decyzja, potem budowa.', 'Doradztwo, projektowanie rozwiązań i strategia. Pomagamy wybrać to, co warto zbudować, zaplanować prace i poprowadzić je z Twoimi klientami i zespołami.'],
     engineering: ['Podstawą jest inżynieria, nie demo.', 'Ewaluacja: testy scenariuszowe przed każdym wydaniem.', 'Obserwowalność: ślady i koszt każdego wywołania.', 'Bezpieczeństwo: guardrails, maskowanie danych osobowych, ochrona przed prompt injection.', 'Wdrożenie: system przetestowany od początku do końca.'],
-    people: ['Dwie osoby. Jeden odpowiedzialny zespół.', 'Filip Mirski buduje AI. Sławomir Mirski prowadzi stronę techniczną.', 'Poznaj zespół'],
+    people: ['Dwie osoby. Jeden odpowiedzialny zespół.', 'Filip Mirski buduje AI. Sławomir Mirski prowadzi stronę techniczną.', 'Poznaj zespół', 'Napisz, co dziś działa wolno, wymaga ręcznej pracy albo nie budzi zaufania.', 'Porozmawiajmy'],
   },
   '/pl/about': {
     about: ['Ludzie, którzy tworzą FSM.', 'Inżynieria agentowego AI i kierownictwo techniczne w jednym zespole.'],
@@ -43,7 +43,7 @@ const copy: Record<string, Record<string, string[]>> = {
     voice: ['5 / 6', 'Asystent, z którym można porozmawiać', 'Agent konwersacyjny z obsługą mowy, lokalną transkrypcją oraz zabezpieczeniami wejścia i wyjścia.', 'Rozpoznawanie mowy', 'Agenci LLM', 'Audio ML'],
     knowledge: ['6 / 6', 'Rozproszone teksty, jedno miejsce na pytania', 'Potoki zbierają i porządkują dokumenty w niespójnych formatach, a potem pozwalają przeszukiwać je według znaczenia.', 'BeautifulSoup', 'Potoki LLM', 'Bazy wektorowe', 'FastAPI'],
     slawomir: ['Sławomir Mirski', 'Dyrektor techniczny, konstruktor', 'Wnosi doświadczenie w prowadzeniu firmy i pracy z klientami. W FSM prowadzi doradztwo, projektowanie rozwiązań i strategię.'],
-    next: ['Inżynieria i rozsądek, razem.', 'Zobacz, co robimy'],
+    next: ['Inżynieria i rozsądek, razem.', 'Zobacz, co robimy', 'Porozmawiajmy'],
   },
 };
 
@@ -58,6 +58,9 @@ for (const [path, scenes] of Object.entries(copy)) {
       // the hidden heading contains this text too: check the visible line itself
       if (id === 'fsm') await expect(section.locator('.scene__text')).toHaveText('Engineering Advisory Labs');
     }
+    const contact = page.getByRole('link', { name: path.startsWith('/pl/') ? 'Porozmawiajmy' : 'Start a conversation', includeHidden: true });
+    await expect(contact).toHaveCount(1);
+    await expect(contact).toHaveAttribute('href', 'mailto:contacts@fsmeng.eu');
   });
 }
 

@@ -21,7 +21,7 @@ pnpm test:e2e   # Playwright against the production image on port 4329 (needs Do
 
 - Copy: `src/content/home.ts` and `src/content/about.ts`. Header and interface names: `src/content/ui.ts`.
 - Public domain: `site` in `astro.config.mjs`. It gives the canonical, `og:url` and `hreflang` URLs.
-- Contact link: `contactHref` in `src/config.ts`. While it is empty, no contact button is shown.
+- Contact link: `contactHref` in `src/config.ts`. If it is empty, no contact button is shown.
 
 ## Theme and language
 

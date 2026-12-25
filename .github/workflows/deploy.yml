@@ -22,6 +22,7 @@ jobs:
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
+          fetch-depth: 2 # the merge commit and its parents, for the diff below
           persist-credentials: false
       - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
       - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
@@ -31,8 +32,21 @@ jobs:
       - run: pnpm install --frozen-lockfile
       - run: pnpm check
       - run: pnpm test:unit
-      - run: pnpm exec playwright install --with-deps chromium firefox webkit
-      - run: pnpm test:e2e
+      # Browser tests run in a pull request only, and only if a file outside this list changes.
+      # Not `paths-ignore`: without a run, the required `checks` job blocks the merge.
+      - id: site
+        if: github.event_name == 'pull_request'
+        run: |
+          # HEAD is the merge commit of the pull request, HEAD^1 is main. An error also runs the tests.
+          if git diff --quiet HEAD^1 HEAD -- . ':(exclude,glob)*.md' ':(exclude)docs' ':(exclude).github' ':(exclude)deploy' ':(exclude)compose.yaml'; then
+            echo "changed=false" >> "$GITHUB_OUTPUT"
+          else
+            echo "changed=true" >> "$GITHUB_OUTPUT"
+          fi
+      - if: steps.site.outputs.changed == 'true'
+        run: pnpm exec playwright install --with-deps chromium firefox webkit
+      - if: steps.site.outputs.changed == 'true'
+        run: pnpm test:e2e
 
   deploy:
     needs: checks

@@ -1,6 +1,6 @@
 # Automatic deploy
 
-Every push or merge to `main` goes live without a command on the server.
+Every merge to `main` goes live without a command on the server. The setup below was done on 2026-12-25. You need it again only for a new server.
 
 ```text
 push to main -> GitHub Actions: checks -> image to GHCR
@@ -16,7 +16,9 @@ GitHub has no key, token or network path to the server. The server only download
 |---|---|---|
 | `<CLONE_DIR>` | Path of the git clone on the server | `pwd` in the clone |
 | `<RUNNER>` | `ubuntu-24.04` for `x86_64`, `ubuntu-24.04-arm` for `aarch64` | `uname -m` on the server |
-| `<SITE_URL>` | `https://fsmeng.eu` | The domain on the Cloudflare Tunnel, see README.md |
+| `<SITE_URL>` | `https://fsmeng.eu` | See "Domain and tunnel" below |
+
+If host port 8070 is in use, change only the left number in `ports` in `compose.yaml`.
 
 The server needs Docker Engine from the Docker apt repository (not snap, not rootless).
 
@@ -77,9 +79,27 @@ You do not need a server user for the deploy (systemd runs it as root).
 
 7. In GitHub, open the failed run and select **Re-run failed jobs**. It must pass. Re-run only the newest run: a re-run of an old run publishes the old commit.
 
+## Domain and tunnel
+
+`fsmeng.eu` is registered at Porkbun. Its DNS is at Cloudflare (Free plan). HTTPS ends at Cloudflare.
+
+- `cloudflared` runs on the server in its own compose project, in the Docker network `tsd-network`. Its token stays on the server. The tunnel has one public route: `fsmeng.eu` to `http://fsm-web-1:8080`. Never add a wildcard route.
+- `localhost` does not work as the service URL: inside the `cloudflared` container it is that container.
+- `www.fsmeng.eu` redirects to `fsmeng.eu` with a Redirect Rule. It must stay above the wildcard rule.
+- The zone has a wildcard DNS record and a wildcard Redirect Rule for private services of the owner. They are not part of this site. A new public subdomain needs an exception there, or the rule takes its traffic.
+- Always Use HTTPS is on. Keep Rocket Loader, Email Address Obfuscation and Web Analytics off: they inject scripts that the CSP blocks. Keep Bot Fight Mode off: it can block the `deploy` job, which reads `/version.txt`.
+- **Do not add TSDProxy labels to this service.** Each deploy replaces the container, and a proxy that keeps the old container IP can then point to the wrong container.
+- HSTS is not set. Set it in Cloudflare, not in nginx.
+
+| Symptom | Check |
+|---|---|
+| 502 | Is `fsm-web-1` healthy? Does the service URL have this name and port 8080? |
+| 530 | Is `cloudflared` running? Does the DNS record of `fsmeng.eu` point to the tunnel? |
+| Works on mobile data, not at home | The router keeps old DNS data. Compare `dig fsmeng.eu` with `dig fsmeng.eu @1.1.1.1`. |
+
 ## Daily use
 
-Push or merge to `main`. A green `deploy` job means the site serves that commit.
+Merge a pull request to `main`. A green `deploy` job means the site serves that commit.
 
 ```sh
 curl <SITE_URL>/version.txt          # commit that is live

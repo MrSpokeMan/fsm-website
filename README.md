@@ -1,6 +1,6 @@
 # FSM Engineering Advisory Labs site
 
-Static site built with Astro. Two pages in two languages: `/` and `/about` (English), `/pl/` and `/pl/about` (Polish).
+Source of <https://fsmeng.eu>. Static site built with Astro. Two pages in two languages: `/` and `/about` (English), `/pl/` and `/pl/about` (Polish).
 
 ## Develop
 
@@ -48,16 +48,9 @@ Check the response headers:
 curl -sI http://127.0.0.1:8070/ | grep -iE 'content-security|cache-control|x-content|referrer|permissions'
 ```
 
-## Deploy on the server
+## Deploy
 
-See [docs/deploy.md](docs/deploy.md). If host port 8070 is in use, change only the left number in `ports` in `compose.yaml`.
-
-## Publish with Cloudflare Tunnel
-
-`https://fsmeng.eu` reaches the container through a Cloudflare Tunnel. `cloudflared` runs on the same host, in the Docker network `tsd-network`, and its route for `fsmeng.eu` has the service URL `http://fsm-web-1:8080`. Docker resolves the name, so the route survives a new container.
-
-- **Do not add TSDProxy labels to this service.** Each deploy replaces the container, and a proxy that keeps the old container IP can then point to the wrong container. The tunnel uses the name, not the IP.
-- HSTS is not set in this image. Set it in Cloudflare, where HTTPS ends.
+A merge to `main` publishes the site: GitHub Actions tests and builds an image, and the server pulls it. `main` accepts only pull requests with a green `checks` job. The pipeline, the server, the domain and the rollback are in [docs/deploy.md](docs/deploy.md).
 
 ## Security exceptions
 
@@ -68,10 +61,8 @@ See [docs/deploy.md](docs/deploy.md). If host port 8070 is in use, change only t
 | domutils 3.2.2 (fixed in 4.1.0) | High: GHSA-42h4-gpjh-8xhf, GHSA-67qx-9g9r-35qr. Moderate: 4 more | No compatible release | 2027-01-23 |
 | css-what 7.0.0 (fixed in 8.1.0) | Moderate: 3 | No compatible release | 2027-03-24 |
 
-## To fill in
+## Planned work
 
-- Contact address or form for `contactHref`.
-- Facts about Sławomir Mirski: industries, type of projects, years.
-- Permission to publish the project descriptions (Filip Mirski's professional experience).
-- `og:image`.
-- Privacy notice, only if a contact form or analytics is added.
+See the [GitHub issues](https://github.com/MrSpokeMan/fsm-website/issues). Guide for coding agents: [CLAUDE.md](CLAUDE.md).
+
+Add a privacy notice only if a contact form or analytics is added.

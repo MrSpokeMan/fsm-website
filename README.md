@@ -52,14 +52,12 @@ curl -sI http://127.0.0.1:8070/ | grep -iE 'content-security|cache-control|x-con
 
 See [docs/deploy.md](docs/deploy.md). If host port 8070 is in use, change only the left number in `ports` in `compose.yaml`.
 
-## Publish with TSDProxy
+## Publish with Cloudflare Tunnel
 
-The labels in `compose.yaml` publish the site as `https://fsm.<tailnet>.ts.net`. TSDProxy must run on the same host, in the Docker network `tsd-network`.
+`https://fsmeng.eu` reaches the container through a Cloudflare Tunnel. `cloudflared` runs on the same host, in the Docker network `tsd-network`, and its route for `fsmeng.eu` has the service URL `http://fsm-web-1:8080`. Docker resolves the name, so the route survives a new container.
 
-- **`docker compose up` makes the site public**, because of `tsdproxy.funnel: "true"`. Set it to `"false"` (or remove it) to keep the site inside the tailnet.
-- The labels use the TSDProxy **v1** syntax (`tsdproxy.container_port`, `tsdproxy.funnel`), which is what the `almeidapaulopt/tsdproxy:latest` image on this host runs (1.4.7). The port in the label is the container port (8080), not the host port.
-- The tailnet policy must allow the `funnel` node attribute for the tag that TSDProxy uses.
-- HSTS is not set in this image. Set it at the final domain, where HTTPS ends.
+- **Do not add TSDProxy labels to this service.** Each deploy replaces the container, and a proxy that keeps the old container IP can then point to the wrong container. The tunnel uses the name, not the IP.
+- HSTS is not set in this image. Set it in Cloudflare, where HTTPS ends.
 
 ## Security exceptions
 

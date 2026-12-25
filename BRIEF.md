@@ -172,7 +172,7 @@ Project label: "Filip Mirski / Wybrane doświadczenie". Contact button: "Porozma
 
 ## Deploy target
 
-Docker on a Linux server, published with TSDProxy and Tailscale Funnel. Static files behind a small web server (host port 8070), with CSP and security headers. No `unsafe-inline` for scripts. Do not deploy.
+Docker on a Linux server, published at `https://fsmeng.eu` through a Cloudflare Tunnel. Static files behind a small web server (host port 8070), with CSP and security headers. No `unsafe-inline` for scripts. Do not deploy.
 
 ## Done means
 

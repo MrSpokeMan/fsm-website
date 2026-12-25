@@ -16,13 +16,13 @@ GitHub has no key, token or network path to the server. The server only download
 |---|---|---|
 | `<CLONE_DIR>` | Path of the git clone on the server | `pwd` in the clone |
 | `<RUNNER>` | `ubuntu-24.04` for `x86_64`, `ubuntu-24.04-arm` for `aarch64` | `uname -m` on the server |
-| `<SITE_URL>` | `https://fsmeng.eu` after the Cloudflare Tunnel works; until then `https://fsm.<TAILNET>.ts.net` | For `ts.net`: Tailscale admin console, Machines, `fsm` |
+| `<SITE_URL>` | `https://fsmeng.eu` | The domain on the Cloudflare Tunnel, see README.md |
 
 The server needs Docker Engine from the Docker apt repository (not snap, not rootless).
 
 Fixed values: image `ghcr.io/mrspokeman/fsm-website`, server directory `/opt/fsm`.
 
-You do not need a server user for the deploy (systemd runs it as root). You do not need a change in the Tailscale admin console or in the ACL.
+You do not need a server user for the deploy (systemd runs it as root).
 
 ## Setup (one time)
 
@@ -63,7 +63,7 @@ You do not need a server user for the deploy (systemd runs it as root). You do n
    sudo systemctl enable --now fsm-deploy.timer
    ```
 
-   If you use the Cloudflare Tunnel, change its service URL to `http://fsm-web-1:8080` now. Until then, `fsmeng.eu` does not work.
+   In the Cloudflare Tunnel, change the service URL of `fsmeng.eu` to `http://fsm-web-1:8080` now. Until then, `fsmeng.eu` does not work.
 
    If the new service does not start (`journalctl -u fsm-deploy -n 50`), go back to the old stack:
 

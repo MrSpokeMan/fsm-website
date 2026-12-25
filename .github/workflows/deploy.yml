@@ -31,8 +31,11 @@ jobs:
       - run: pnpm install --frozen-lockfile
       - run: pnpm check
       - run: pnpm test:unit
-      - run: pnpm exec playwright install --with-deps chromium firefox webkit
-      - run: pnpm test:e2e
+      # Browser tests run in the pull request only: a merge publishes code that passed them there.
+      - if: github.event_name == 'pull_request'
+        run: pnpm exec playwright install --with-deps chromium firefox webkit
+      - if: github.event_name == 'pull_request'
+        run: pnpm test:e2e
 
   deploy:
     needs: checks

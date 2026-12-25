@@ -134,4 +134,4 @@ These are **not** deployed automatically, on purpose. If the server applied them
 | Job times out, no error on the server | Is the timer enabled? Is the server pinned to a `sha-` tag? Is `SITE_URL` correct? |
 | Container unhealthy | `cd /opt/fsm && sudo docker compose logs --tail 50`, then roll back |
 
-There is no automatic rollback: a new image that does not start leaves the site down until you roll back. Before each deploy, the e2e tests run the site behind the same nginx configuration.
+There is no automatic rollback: a new image that does not start leaves the site down until you roll back. In the pull request, the e2e tests run the site behind the same nginx configuration. They do not run again after the merge.

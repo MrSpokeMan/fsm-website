@@ -23,9 +23,13 @@ if [ -n "$good" ] && [ "$new" = "$(image_id "$FAILED")" ]; then
 fi
 
 if start "$image"; then
-  docker tag "$image" "$GOOD"
-  # Removes only old images of this site.
-  docker image prune --force --filter label=org.opencontainers.image.source=https://github.com/MrSpokeMan/fsm-website
+  if [ "$new" != "$good" ]; then
+    docker tag "$image" "$GOOD"
+    # Removes only old images of this site. Only after a new version: a prune can break
+    # an image pull of another project on this server.
+    docker image prune --force --filter label=org.opencontainers.image.source=https://github.com/MrSpokeMan/fsm-website ||
+      echo "Prune failed. The next new version tries again." >&2
+  fi
   exit
 fi
 

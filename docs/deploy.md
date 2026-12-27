@@ -114,6 +114,8 @@ journalctl -u fsm-deploy -n 50       # deploy log
 
 `fsm-deploy.sh` keeps the last healthy image as `fsm-site:last-good`. If a new image is not healthy in 2 minutes, the script starts `last-good` again and marks the new image as `fsm-site:failed`. The site is down during this time. The next runs skip the failed image until `main` has a new one. If `last-good` also does not start, the server is the problem: nothing is marked, and each run tries again.
 
+The script removes old images of this site only after a new version goes live. A run without a new image removes nothing. If the removal fails, the new version stays live, and the next new version tries again.
+
 The `deploy` job then fails, because the site does not serve the new commit. GitHub sends an email to the person who merged. For this, "Actions" in GitHub Settings, Notifications must be on for email.
 
 Fix the commit or revert it. To try the same image again, for example after a repair of the server:

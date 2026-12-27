@@ -50,6 +50,29 @@ expect_live() {
   echo "ok: $2"
 }
 
+# A docker that records each prune. The prune fails while the file prune-fails exists.
+mkdir "$dir/spy"
+cat > "$dir/spy/docker" <<SH
+#!/bin/sh
+case "\$*" in "image prune "*)
+  echo prune >> "$dir/prunes"
+  if [ -e "$dir/prune-fails" ]; then exit 1; fi ;;
+esac
+exec "$(command -v docker)" "\$@"
+SH
+chmod +x "$dir/spy/docker"
+spied_deploy() { : > "$dir/prunes"; (PATH="$dir/spy:$PATH"; deploy); }
+expect_prunes() {
+  count=$(grep -c . "$dir/prunes" || true)
+  [ "$count" = "$1" ] || fail "$2: $count prunes, not $1"
+  echo "ok: $2"
+}
+expect_last_good() {
+  [ "$(docker image inspect --format '{{.Id}}' fsm-site:last-good)" = "$(docker image inspect --format '{{.Id}}' "$image")" ] ||
+    fail "$1"
+  echo "ok: $1"
+}
+
 SERVE='["httpd", "-f", "-p", "8080", "-h", "/www"]'
 
 publish bad0 '["false"]'
@@ -88,3 +111,20 @@ expect_live v1 "an image that runs but does not answer is rolled back"
 publish v2 "$SERVE"
 deploy || fail "v2 must deploy"
 expect_live v2 "the next healthy image is live"
+
+publish v3 "$SERVE"
+spied_deploy || fail "v3 must deploy"
+expect_live v3 "a new image is live"
+expect_last_good "a new image becomes last-good"
+expect_prunes 1 "a new image prunes once"
+
+spied_deploy || fail "a run without a new image must pass"
+expect_live v3 "a run without a new image changes nothing"
+expect_prunes 0 "a run without a new image does not prune"
+
+publish v4 "$SERVE"
+touch "$dir/prune-fails"
+spied_deploy || fail "a failed prune must not fail the run"
+expect_live v4 "a failed prune leaves the new image live"
+expect_last_good "a failed prune keeps the new last-good"
+expect_prunes 1 "a failed prune is not repeated in the same run"
